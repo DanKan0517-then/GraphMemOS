@@ -1,0 +1,1020 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GraphMemOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #07080c;
+    --bg-1: #0c0e15;
+    --surface: rgba(255,255,255,0.035);
+    --surface-hover: rgba(255,255,255,0.055);
+    --surface-solid: #14161f;
+    --border: rgba(255,255,255,0.09);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #f2f3f8;
+    --muted: #8b8fa3;
+    --muted-2: #565a70;
+    --accent: #8b7bf7;
+    --accent-2: #5eead4;
+    --accent-glow: rgba(139,123,247,0.45);
+    --good: #34d399;
+    --bad: #f87171;
+
+    --c-terminal: #10b981;
+    --c-vscode: #007acc;
+    --c-chrome: #4285f4;
+    --c-brave: #fb542b;
+    --c-filesystem: #f5a623;
+    --c-git: #f05033;
+    --c-github: #c9cbd6;
+    --c-system: #38bdf8;
+    --c-calendar: #f472b6;
+
+    --sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 18px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse 1200px 600px at 15% -10%, rgba(139,123,247,0.16), transparent 60%),
+      radial-gradient(ellipse 900px 500px at 100% 0%, rgba(94,234,212,0.08), transparent 55%),
+      var(--bg-0);
+    color: var(--text);
+    font-family: var(--sans);
+    padding: 40px 20px 80px;
+  }
+  ::selection { background: var(--accent-glow); }
+  .wrap { max-width: 980px; margin: 0 auto; }
+
+  /* ---- glass surface primitive ---- */
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  /* ---- header ---- */
+  .topbar { margin-bottom: 32px; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  .brand-mark { display: flex; align-items: center; gap: 11px; }
+  .brand-glyph {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: 0 0 24px var(--accent-glow);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-weight: 700; font-size: 15px; color: #0a0a12;
+  }
+  h1 { font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .tagline { font-size: 13.5px; color: var(--muted); margin: 3px 0 0; }
+  .llm-pill {
+    font-family: var(--mono); font-size: 11px; color: var(--accent-2);
+    background: rgba(94,234,212,0.1); border: 1px solid rgba(94,234,212,0.25);
+    padding: 5px 10px; border-radius: 100px; display: flex; align-items: center; gap: 6px;
+  }
+  .llm-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 6px var(--accent-2); }
+
+  /* ---- tabs ---- */
+  .tabs { display: flex; gap: 4px; margin-bottom: 26px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 100px; width: fit-content; }
+  .tab {
+    font-family: var(--sans); font-size: 13px; font-weight: 700; color: var(--muted);
+    padding: 8px 16px; cursor: pointer; border-radius: 100px; display: flex; align-items: center; gap: 7px;
+    transition: color 0.15s, background 0.2s;
+  }
+  .tab .badge { background: var(--accent); color: #0a0a12; font-size: 10px; padding: 1px 6px; border-radius: 100px; font-weight: 800; }
+  .tab.active { color: var(--text); background: var(--surface-hover); box-shadow: inset 0 0 0 1px var(--border-strong); }
+  .tab:not(.active):hover { color: var(--text); }
+  .view { display: none; animation: fadeUp 0.35s ease both; }
+  .view.active { display: block; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ---- layout bits ---- */
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  button {
+    background: linear-gradient(135deg, var(--accent), #6f5fe8); color: #fff; border: none;
+    padding: 10px 18px; border-radius: var(--r-sm); font-family: var(--sans); font-size: 13.5px; font-weight: 700;
+    cursor: pointer; box-shadow: 0 4px 16px rgba(139,123,247,0.25); transition: transform 0.12s, box-shadow 0.12s, filter 0.15s;
+  }
+  button:hover { filter: brightness(1.08); box-shadow: 0 6px 20px rgba(139,123,247,0.35); }
+  button:active { transform: scale(0.97); }
+  button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:disabled { opacity: 0.5; cursor: default; transform: none; }
+  button.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: none; }
+  button.secondary:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+  button.tiny { padding: 6px 12px; font-size: 12px; }
+
+  .panel { padding: 20px 22px; margin-bottom: 18px; }
+  .panel h2 { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 16px; font-weight: 500; }
+
+  /* ---- stat tiles ---- */
+  .stat-tile { padding: 20px 22px; position: relative; overflow: hidden; }
+  .stat-tile::before {
+    content: ''; position: absolute; inset: 0; opacity: 0.5; pointer-events: none;
+    background: radial-gradient(circle at 100% 0%, var(--tile-glow, var(--accent-glow)), transparent 65%);
+  }
+  .stat-n { font-family: var(--mono); font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; position: relative; }
+  .stat-l { font-size: 12.5px; color: var(--muted); margin-top: 4px; position: relative; font-weight: 600; }
+  .stats-row { display: flex; gap: 22px; flex-wrap: wrap; }
+  .stat { min-width: 96px; }
+  .stat .n { font-family: var(--mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat .l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* ---- source icons ---- */
+  .src-icon { display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; overflow: hidden; flex-shrink: 0; }
+  .src-icon img { display: block; }
+  .src-icon-fallback { width: 100%; height: 100%; border-radius: 50%; }
+  .src-chip { display: inline-flex; align-items: center; gap: 6px; }
+  .src-name { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.03em; color: var(--src-color, var(--muted)); }
+
+  /* ---- connector strip ---- */
+  .connector-strip { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .conn-chip { display: flex; align-items: center; gap: 8px; padding: 9px 13px; font-size: 11.5px; transition: transform 0.15s, border-color 0.15s; }
+  .conn-chip:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+  .conn-chip .pulse-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted-2); flex-shrink: 0; }
+  .conn-chip.live .pulse-dot { background: var(--good); box-shadow: 0 0 8px var(--good); animation: pulse-live 1.8s ease-in-out infinite; }
+  @keyframes pulse-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .conn-chip .name { font-weight: 700; }
+  .conn-chip .sub { color: var(--muted-2); margin-left: auto; padding-left: 8px; font-family: var(--mono); font-size: 10px; }
+
+  /* ---- live activity (compact feed) ---- */
+  .activity-feed { display: flex; flex-direction: column; gap: 2px; }
+  .activity-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-radius: var(--r-sm); transition: background 0.15s; }
+  .activity-row:hover { background: var(--surface-hover); }
+  .activity-row .a-time { font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); width: 54px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .activity-row .a-text { font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .activity-row .a-src { font-size: 10.5px; color: var(--src-color, var(--muted)); font-family: var(--mono); flex-shrink: 0; }
+
+  /* ---- recent episodes preview ---- */
+  .ep-preview-row { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-radius: var(--r-sm); cursor: pointer; transition: background 0.15s, transform 0.15s; }
+  .ep-preview-row:hover { background: var(--surface-hover); transform: translateX(2px); }
+  .ep-preview-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; box-shadow: 0 0 8px var(--accent-glow); }
+  .ep-preview-title { flex: 1; font-weight: 700; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ep-preview-time { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  /* ---- filter row ---- */
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  input[type=text], select {
+    background: var(--surface-solid); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 13px; border-radius: var(--r-sm); font-family: var(--sans); font-size: 13px; transition: border-color 0.15s;
+  }
+  input[type=text]:hover, select:hover { border-color: var(--border-strong); }
+  input[type=text] { flex: 1; }
+
+  /* ---- event log / timeline ---- */
+  .log { display: flex; flex-direction: column; }
+  .log-line { display: grid; grid-template-columns: 20px 66px 1fr; gap: 12px; padding: 9px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); align-items: center; }
+  .log-line:last-child { border-bottom: none; }
+  .log-line:hover { background: var(--surface-hover); border-radius: var(--r-sm); }
+  .log-line.new-event { animation: slideIn 0.4s ease both; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-8px); background: var(--surface-hover); } to { opacity: 1; transform: translateX(0); } }
+  .log-time { font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); font-variant-numeric: tabular-nums; }
+  .log-type { font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); margin-right: 8px; }
+  .log-summary { font-size: 13px; color: var(--text); word-break: break-word; }
+  .log-empty { color: var(--muted); font-size: 13px; padding: 14px 4px; }
+  @media (max-width: 560px) {
+    .log-line { grid-template-columns: 20px 1fr; }
+    .log-time { grid-column: 2; order: 1; }
+    .log-summary { grid-column: 2; order: 2; }
+  }
+
+  /* ---- timeline (episodes list) ---- */
+  .timeline { position: relative; padding-left: 26px; }
+  .timeline::before { content: ''; position: absolute; left: 9px; top: 4px; bottom: 4px; width: 1.5px; background: linear-gradient(var(--border-strong), transparent); }
+  .ep-node { position: relative; margin-bottom: 14px; opacity: 0; animation: fadeUp 0.4s ease forwards; }
+  .ep-node:last-child { margin-bottom: 0; }
+  .ep-node::before {
+    content: ''; position: absolute; left: -26px; top: 20px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 0 4px var(--bg-0), 0 0 12px var(--accent-glow);
+  }
+  .ep-head {
+    display: flex; gap: 14px; padding: 16px 18px; cursor: pointer; align-items: flex-start;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .ep-head:hover { transform: translateY(-2px); border-color: var(--border-strong); box-shadow: 0 12px 32px rgba(0,0,0,0.35), 0 0 0 1px var(--border-strong); }
+  .ep-id { font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); padding-top: 2px; white-space: nowrap; }
+  .ep-main { flex: 1; min-width: 0; }
+  .ep-goal { font-weight: 700; font-size: 15px; margin-bottom: 8px; text-wrap: balance; }
+  .ep-field { font-size: 13px; margin-bottom: 5px; display: flex; gap: 8px; }
+  .ep-field-label { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted-2); padding-top: 3px; min-width: 62px; flex-shrink: 0; }
+  .ep-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .ep-time { font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-left: auto; white-space: nowrap; padding-top: 2px; }
+  .ep-chevron { color: var(--muted-2); transition: transform 0.25s; flex-shrink: 0; margin-top: 3px; }
+  .ep-node.expanded .ep-chevron { transform: rotate(90deg); color: var(--accent); }
+  .ep-body-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.32s cubic-bezier(0.4,0,0.2,1); margin-left: 8px; }
+  .ep-node.expanded .ep-body-wrap { grid-template-rows: 1fr; }
+  .ep-body { overflow: hidden; }
+  .ep-body-inner { padding: 10px 0 4px 18px; border-left: 1px solid var(--border); }
+
+  .file-chip { font-family: var(--mono); font-size: 10.5px; background: var(--surface-solid); color: var(--text); padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); }
+  .src-tag { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.03em; padding: 3px 8px; border-radius: 6px; color: var(--src-color); background: color-mix(in srgb, var(--src-color) 12%, transparent); border: 1px solid color-mix(in srgb, var(--src-color) 30%, var(--border)); }
+
+  /* ---- diff ---- */
+  .diff-details { display: inline-block; margin-left: 8px; vertical-align: middle; }
+  .diff-toggle { display: inline-block; background: var(--surface); border: 1px solid var(--border); color: var(--muted); padding: 2px 9px; font-family: var(--mono); font-size: 10.5px; border-radius: 6px; cursor: pointer; list-style: none; }
+  .diff-toggle::-webkit-details-marker { display: none; }
+  .diff-toggle:hover { color: var(--text); }
+  .diff-details[open] .diff-toggle { color: var(--accent); border-color: var(--accent); }
+  pre.diff { margin: 8px 0 0; padding: 12px 14px; background: #08090e; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 11.5px; line-height: 1.55; overflow-x: auto; max-height: 260px; overflow-y: auto; font-family: var(--mono); }
+  pre.diff .add { color: var(--good); }
+  pre.diff .del { color: var(--bad); }
+  pre.diff .hunk { color: var(--accent); }
+
+  /* ---- workspace / take me back ---- */
+  .ws-panel { background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--r-md); padding: 14px 16px; margin-bottom: 14px; }
+  .ws-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 10px; }
+  .ws-row { font-size: 12.5px; margin-bottom: 6px; display: flex; gap: 10px; align-items: center; }
+  .ws-row:last-of-type { margin-bottom: 12px; }
+  .ws-label { font-family: var(--mono); font-size: 10px; text-transform: uppercase; color: var(--accent); min-width: 58px; flex-shrink: 0; }
+  .ws-result { margin-top: 8px; }
+  .ws-action, .ws-error { font-size: 12px; margin-top: 4px; }
+  .ws-action { color: var(--good); }
+  .ws-error { color: var(--bad); }
+
+  /* ---- knowledge graph ---- */
+  .graph-panel { margin-bottom: 14px; }
+  .graph-svg { width: 100%; height: auto; display: block; }
+  .graph-edge { stroke: var(--border-strong); stroke-width: 1.2; }
+  .graph-edge.pulse { stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 4 5; animation: dashFlow 1.6s linear infinite; opacity: 0.7; }
+  @keyframes dashFlow { to { stroke-dashoffset: -18; } }
+  .graph-node circle { transition: r 0.15s; }
+  .graph-node:hover circle { filter: brightness(1.3); }
+  .graph-node-label { font-family: var(--mono); font-size: 9px; fill: var(--muted); }
+  .graph-node.episode .graph-node-label { fill: var(--text); font-weight: 700; }
+  .graph-loading { color: var(--muted); font-size: 12px; padding: 20px 4px; text-align: center; }
+
+  /* ---- ask ---- */
+  .ask-card { padding: 6px; }
+  .ask-input-row { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 18px; }
+  .ask-input-row input { flex: 1; background: transparent; border: none; padding: 10px 0; font-size: 14.5px; color: var(--text); }
+  .ask-input-row input:focus-visible { outline: none; }
+  .ask-submit { width: 38px; height: 38px; border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .ask-suggestions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 4px 0; }
+  .suggestion-chip { font-size: 12px; padding: 7px 12px; border-radius: 100px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+  .suggestion-chip:hover { color: var(--text); border-color: var(--border-strong); }
+
+  .qa-item { padding: 18px 20px; margin-bottom: 14px; opacity: 0; animation: fadeUp 0.35s ease forwards; }
+  .qa-item:last-child { margin-bottom: 0; }
+  .q { font-weight: 700; font-size: 14px; margin-bottom: 10px; color: var(--muted); }
+  .q::before { content: '"'; color: var(--accent); }
+  .q::after { content: '"'; color: var(--accent); }
+  .a { font-size: 14.5px; color: var(--text); line-height: 1.6; }
+  .a .cursor-blink { display: inline-block; width: 2px; height: 1em; background: var(--accent); margin-left: 2px; vertical-align: text-bottom; animation: blink-cursor 0.8s step-end infinite; }
+  @keyframes blink-cursor { 50% { opacity: 0; } }
+  .evidence-title { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 16px 0 8px; }
+  .evidence-list { display: flex; flex-direction: column; gap: 6px; }
+  .evidence-item { font-size: 12.5px; color: var(--muted); display: flex; gap: 8px; align-items: flex-start; }
+  .evidence-item .check { color: var(--good); flex-shrink: 0; }
+  .qa-meta { font-family: var(--mono); font-size: 10.5px; color: var(--muted-2); margin-top: 14px; }
+
+  /* ---- misc ---- */
+  .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 7px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .legend { font-size: 11.5px; color: var(--muted); margin-top: 12px; }
+  .banner { font-size: 12.5px; color: var(--muted); padding: 12px 16px; margin-bottom: 20px; line-height: 1.55; }
+  .banner code { font-family: var(--mono); color: var(--accent-2); font-size: 11.5px; }
+  .status-text { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .skeleton { background: linear-gradient(90deg, var(--surface) 25%, var(--surface-hover) 50%, var(--surface) 75%); background-size: 200% 100%; animation: shimmer 1.4s ease infinite; border-radius: var(--r-sm); }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand-mark" href="/" style="text-decoration:none; color:inherit;">
+      <div class="brand-glyph">G</div>
+      <div>
+        <h1>GraphMemOS</h1>
+        <p class="tagline">Your developer memory</p>
+      </div>
+    </a>
+    <div class="llm-pill" id="llmPill"><span class="dot"></span><span id="llmPillText">checking reasoning backend…</span></div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-live" onclick="switchTab('live')">Live capture</div>
+    <div class="tab" id="tab-episodes" onclick="switchTab('episodes')">Episodes <span class="badge" id="episodeCountBadge" style="display:none">0</span></div>
+    <div class="tab" id="tab-demo" onclick="switchTab('demo')">Scripted demo</div>
+  </div>
+
+  <!-- ============ LIVE ============ -->
+  <div class="view active" id="view-live">
+    <div class="glass banner">
+      Real events only — from the connectors in <code>integrations/</code> (terminal, VS Code, Chrome, Brave, filesystem, git, GitHub, active window, calendar). Nothing here is scripted.
+    </div>
+
+    <div class="grid-2" style="margin-bottom:18px">
+      <div class="glass stat-tile" style="--tile-glow: var(--accent-glow)">
+        <div class="stat-n" id="tileEpisodes">–</div>
+        <div class="stat-l">Episodes</div>
+      </div>
+      <div class="glass stat-tile" style="--tile-glow: rgba(94,234,212,0.35)">
+        <div class="stat-n" id="tileMemories">–</div>
+        <div class="stat-l">Memories captured</div>
+      </div>
+    </div>
+
+    <div class="connector-strip" id="connectorStrip"></div>
+
+    <div class="glass panel">
+      <h2>Live activity</h2>
+      <div class="activity-feed" id="activityFeed"><div class="empty">Watching for real events…</div></div>
+    </div>
+
+    <div class="glass panel" id="recentEpisodesPanel" style="display:none">
+      <h2>Recent episodes</h2>
+      <div id="recentEpisodesBody"></div>
+    </div>
+
+    <div class="row">
+      <button class="secondary" onclick="resetLive()">Clear captured data</button>
+      <span class="status-text" id="liveStatus"></span>
+      <span class="status-text" id="activeProject"></span>
+    </div>
+
+    <div class="glass panel">
+      <h2>All captured events <span id="liveCount" style="text-transform:none; font-weight:400;"></span></h2>
+      <div class="filter-row">
+        <input type="text" id="liveFilter" placeholder="Filter by text…" oninput="renderLiveEvents()" style="max-width:240px">
+        <select id="liveConnFilter" onchange="renderLiveEvents()">
+          <option value="">All sources</option>
+        </select>
+      </div>
+      <div class="log" id="liveEventsBody"><div class="log-empty">No real events captured yet.</div></div>
+    </div>
+  </div>
+
+  <!-- ============ EPISODES ============ -->
+  <div class="view" id="view-episodes">
+    <div class="glass banner">
+      The Memory Formation Engine groups your real events into episodes using time, semantic similarity, project, file, and Git relationships. Click a card to expand its timeline, workspace snapshot, and knowledge graph.
+    </div>
+    <div class="row">
+      <button onclick="segmentLive(true)">Re-segment now</button>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--muted); cursor:pointer;">
+        <input type="checkbox" id="autoSegmentToggle" checked onchange="toggleAutoSegment()"> auto-refresh
+      </label>
+      <span class="status-text" id="episodeStatus"></span>
+    </div>
+
+    <div class="panel" id="episodesPanel" style="padding:0">
+      <div id="episodesBody"><div class="empty">No episodes yet — capture some real activity, then click "Re-segment now".</div></div>
+    </div>
+
+    <div class="glass panel" id="qaPanel">
+      <h2>Ask GraphMemOS</h2>
+      <div class="glass ask-card" style="box-shadow: 0 0 0 1px var(--border) inset;">
+        <div class="ask-input-row">
+          <input type="text" id="askInput" placeholder="Why did I change database.py?" onkeydown="if(event.key==='Enter') askCustom()">
+          <button class="ask-submit" onclick="askCustom()" aria-label="Ask">➤</button>
+        </div>
+      </div>
+      <div class="ask-suggestions">
+        <div class="suggestion-chip" onclick="askSuggested(this)">Why did I change database.py?</div>
+        <div class="suggestion-chip" onclick="askSuggested(this)">Which files did I modify?</div>
+        <div class="suggestion-chip" onclick="askSuggested(this)">What documentation did I use?</div>
+        <div class="suggestion-chip" onclick="askSuggested(this)">What was I working on yesterday?</div>
+      </div>
+      <div id="qaBody" style="margin-top:18px"></div>
+    </div>
+  </div>
+
+  <!-- ============ DEMO ============ -->
+  <div class="view" id="view-demo">
+    <div class="glass banner">
+      Scripted narrative used to prove the pipeline logic works end to end (real Git + filesystem writes, but VS Code/Chrome events here are hardcoded, not read from a live session).
+    </div>
+    <div class="row">
+      <button id="runBtn" onclick="runDemo()">Run demo session</button>
+      <button class="secondary" onclick="refreshDemo()">Refresh</button>
+    </div>
+
+    <div class="grid-2 glass stat-tile" id="demoStatsPanel" style="display:none; padding:20px 22px;">
+      <div class="stats-row" id="demoStats" style="grid-column:1/-1"></div>
+    </div>
+
+    <div class="glass panel" id="demoEventsPanel" style="display:none">
+      <h2>Captured events</h2>
+      <div class="log" id="demoEventsBody"></div>
+      <div class="legend">VS Code / Chrome events here are simulated, hardcoded in demo/simulate_session.py — everything else is real.</div>
+    </div>
+
+    <div class="panel" id="demoEpisodesPanel" style="display:none; padding:0">
+      <div id="demoEpisodesBody"></div>
+    </div>
+
+    <div class="glass panel" id="demoQaPanel" style="display:none">
+      <h2>Ask (scripted demo)</h2>
+      <div id="demoQaBody"></div>
+      <div class="ask-input-row glass" style="margin-top:12px; box-shadow: 0 0 0 1px var(--border) inset;">
+        <input type="text" id="demoAskInput" placeholder="Ask about the session…" onkeydown="if(event.key==='Enter') askDemoCustom()">
+        <button class="ask-submit" onclick="askDemoCustom()" aria-label="Ask">➤</button>
+      </div>
+    </div>
+
+    <div class="empty" id="idleMsg">Click "Run demo session" to build a scripted sandbox session and try the pipeline.</div>
+  </div>
+</div>
+
+<script>
+const api = (path, opts) => fetch(path, opts).then(r => r.json());
+const PREFERS_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CONNECTORS = ['terminal', 'vscode', 'chrome', 'brave', 'filesystem', 'git', 'github', 'system', 'calendar'];
+const CONNECTOR_LABELS = {
+  terminal: 'Terminal', vscode: 'VS Code', chrome: 'Chrome', brave: 'Brave', filesystem: 'Filesystem',
+  git: 'Git', github: 'GitHub', system: 'Active window', calendar: 'Calendar',
+};
+const BROWSER_CONNECTORS = new Set(['chrome', 'brave']);
+
+// ---------- icons: real brand logos where a brand exists, simple hand-drawn glyphs otherwise ----------
+const BRAND_IMG = {
+  vscode: 'https://cdn.simpleicons.org/visualstudiocode',
+  chrome: 'https://cdn.simpleicons.org/googlechrome',
+  brave: 'https://cdn.simpleicons.org/brave',
+  git: 'https://cdn.simpleicons.org/git',
+  github: 'https://cdn.simpleicons.org/github/e6e6e6',
+};
+const SVG_ICONS = {
+  terminal: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M6.5 10l3.5 2.5-3.5 2.5M12.5 15h5"/></svg>`,
+  filesystem: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="${c}"><path d="M3 5.5A2 2 0 0 1 5 3.5h4l2 2h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13z"/></svg>`,
+  system: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>`,
+  calendar: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4.5M16 3v4.5"/></svg>`,
+};
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function connColor(name) { return `var(--c-${name}, var(--muted))`; }
+
+function iconHTML(connector, size) {
+  size = size || 15;
+  if (BRAND_IMG[connector]) {
+    return `<span class="src-icon" style="width:${size}px;height:${size}px">
+      <img src="${BRAND_IMG[connector]}" width="${size}" height="${size}" alt="${esc(connector)}"
+           onerror="this.style.display='none'; this.nextElementSibling.style.display='block'">
+      <span class="src-icon-fallback" style="display:none;background:${connColor(connector)}"></span>
+    </span>`;
+  }
+  if (SVG_ICONS[connector]) {
+    return `<span class="src-icon" style="width:${size}px;height:${size}px">${SVG_ICONS[connector](connColor(connector))}</span>`;
+  }
+  return `<span class="src-icon" style="width:${size}px;height:${size}px;background:${connColor(connector)};border-radius:50%"></span>`;
+}
+
+function switchTab(name) {
+  ['live', 'episodes', 'demo'].forEach(n => {
+    document.getElementById('tab-' + n).classList.toggle('active', n === name);
+    document.getElementById('view-' + n).classList.toggle('active', n === name);
+  });
+  if (name === 'episodes') startAutoSegment(); else stopAutoSegment();
+  if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+}
+
+const initialTab = ['live', 'episodes', 'demo'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'live';
+if (initialTab !== 'live') switchTab(initialTab);
+
+// ---------- time helpers ----------
+
+function ageSeconds(hhmmss) {
+  const [h, m, s] = hhmmss.split(':').map(Number);
+  const now = new Date();
+  const then = new Date(now);
+  then.setHours(h, m, s, 0);
+  let d = (now - then) / 1000;
+  if (d < 0) d += 86400;
+  return d;
+}
+function relTime(hhmmss) {
+  if (!hhmmss) return 'never';
+  const diff = Math.round(ageSeconds(hhmmss));
+  if (diff < 5) return 'just now';
+  if (diff < 60) return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  return `${Math.floor(diff / 3600)}h ago`;
+}
+// ep.start/ep.end are "YYYY-MM-DD HH:MM:SS" — collapse the date when it's
+// today's, state it once when the range doesn't cross midnight.
+function formatRange(startStr, endStr) {
+  const [startDate, startTime] = startStr.split(' ');
+  const [endDate, endTime] = endStr.split(' ');
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const fmtDate = d => d === todayStr ? '' : d + ' ';
+  if (startDate === endDate) return `${fmtDate(startDate)}${startTime}–${endTime}`;
+  return `${fmtDate(startDate)}${startTime} – ${fmtDate(endDate)}${endTime}`;
+}
+
+// ---------- diff rendering ----------
+
+function diffHTML(diffText) {
+  return diffText.split('\n').map(line => {
+    const cls = line.startsWith('+') && !line.startsWith('+++') ? 'add'
+      : line.startsWith('-') && !line.startsWith('---') ? 'del'
+      : line.startsWith('@@') ? 'hunk' : '';
+    return `<span class="${cls}">${esc(line)}</span>`;
+  }).join('\n');
+}
+
+// ---------- shared event log rendering ----------
+
+let SEEN_EVENT_KEYS = new Set();
+
+function eventKey(e) { return `${e.time}|${e.connector}|${e.event_type}|${e.summary}`; }
+
+function eventRowsHTML(events, animateNew) {
+  if (!events.length) return '<div class="log-empty">No events yet.</div>';
+  return events.map(e => {
+    const hasDiff = e.metadata && e.metadata.diff;
+    const diff = hasDiff
+      ? `<details class="diff-details"><summary class="diff-toggle">diff</summary><pre class="diff">${diffHTML(e.metadata.diff)}</pre></details>`
+      : '';
+    const key = eventKey(e);
+    const isNew = animateNew && !SEEN_EVENT_KEYS.has(key) && !PREFERS_REDUCED_MOTION;
+    if (animateNew) SEEN_EVENT_KEYS.add(key);
+    return `
+      <div class="log-line${isNew ? ' new-event' : ''}">
+        ${iconHTML(e.connector)}
+        <span class="log-time">${esc(e.time)}</span>
+        <span class="log-summary"><span class="log-type">${esc(e.event_type)}</span>${esc(e.summary)}${diff}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------- connector status strip ----------
+
+function renderConnectorStrip(connectorStats) {
+  document.getElementById('connectorStrip').innerHTML = CONNECTORS.map(name => {
+    const s = connectorStats[name];
+    const live = s ? ageSeconds(s.last_seen) < 30 : false;
+    return `
+      <div class="glass conn-chip ${live ? 'live' : ''}">
+        <span class="pulse-dot"></span>
+        ${iconHTML(name, 16)}
+        <span class="name">${CONNECTOR_LABELS[name]}</span>
+        <span class="sub">${s ? `${s.count} · ${relTime(s.last_seen)}` : '—'}</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------- reasoning backend pill ----------
+
+async function refreshLlmPill() {
+  const stats = await api('/live/stats');
+  const pill = document.getElementById('llmPill');
+  const text = document.getElementById('llmPillText');
+  if (stats.groq_configured) {
+    pill.style.borderColor = 'rgba(94,234,212,0.25)';
+    text.textContent = 'groq · gpt-oss-120b';
+  } else {
+    text.textContent = 'template reasoning (no GROQ_API_KEY)';
+  }
+}
+
+// ---------- LIVE ----------
+
+let LIVE_EVENTS_CACHE = [];
+
+async function refreshLive() {
+  const events = await api('/live/events');
+  LIVE_EVENTS_CACHE = events.events || [];
+  renderLiveEvents();
+  renderActivityFeed();
+
+  const stats = await api('/live/stats');
+  if (stats.connectors) renderConnectorStrip(stats.connectors);
+  document.getElementById('tileEpisodes').textContent = stats.episode_count ?? 0;
+  document.getElementById('tileMemories').textContent = stats.event_count ?? 0;
+  document.getElementById('activeProject').textContent = stats.active_project ? `tracking project: ${stats.active_project}` : '';
+  document.getElementById('liveCount').textContent = LIVE_EVENTS_CACHE.length ? `(${LIVE_EVENTS_CACHE.length})` : '';
+  document.getElementById('liveStatus').textContent = LIVE_EVENTS_CACHE.length
+    ? `${LIVE_EVENTS_CACHE.length} real event(s) captured`
+    : 'watching for real events…';
+
+  const sel = document.getElementById('liveConnFilter');
+  const present = [...new Set(LIVE_EVENTS_CACHE.map(e => e.connector))];
+  const current = sel.value;
+  sel.innerHTML = '<option value="">All sources</option>' + present.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  sel.value = present.includes(current) ? current : '';
+
+  if (stats.episode_count) document.getElementById('episodeCountBadge').style.display = '';
+  document.getElementById('episodeCountBadge').textContent = stats.episode_count || 0;
+
+  if (_live_state_episodes_cache && _live_state_episodes_cache.length) renderRecentEpisodesPreview(_live_state_episodes_cache);
+}
+
+function renderActivityFeed() {
+  const latest = LIVE_EVENTS_CACHE.slice(-6).reverse();
+  const container = document.getElementById('activityFeed');
+  if (!latest.length) {
+    container.innerHTML = '<div class="empty">Watching for real events…</div>';
+    return;
+  }
+  container.innerHTML = latest.map(e => `
+    <div class="activity-row">
+      ${iconHTML(e.connector, 18)}
+      <span class="a-time">${esc(e.time)}</span>
+      <span class="a-text">${esc(e.summary)}</span>
+      <span class="a-src" style="--src-color:${connColor(e.connector)}">${esc(e.connector)}</span>
+    </div>
+  `).join('');
+}
+
+let _live_state_episodes_cache = [];
+
+function renderRecentEpisodesPreview(episodes) {
+  const panel = document.getElementById('recentEpisodesPanel');
+  const body = document.getElementById('recentEpisodesBody');
+  if (!episodes.length) { panel.style.display = 'none'; return; }
+  panel.style.display = '';
+  const recent = episodes.slice(-5).reverse();
+  body.innerHTML = recent.map(ep => `
+    <div class="ep-preview-row" onclick="switchTab('episodes')">
+      <span class="ep-preview-dot"></span>
+      <span class="ep-preview-title">${esc(ep.goal)}</span>
+      <span class="ep-preview-time">${esc(ep.end.split(' ')[1] || ep.end)}</span>
+    </div>
+  `).join('');
+}
+
+function renderLiveEvents() {
+  const text = document.getElementById('liveFilter').value.toLowerCase();
+  const connFilter = document.getElementById('liveConnFilter').value;
+  const filtered = LIVE_EVENTS_CACHE.filter(e =>
+    (!connFilter || e.connector === connFilter) &&
+    (!text || e.summary.toLowerCase().includes(text) || e.event_type.toLowerCase().includes(text))
+  );
+  document.getElementById('liveEventsBody').innerHTML = eventRowsHTML(filtered.slice().reverse(), true);
+}
+
+async function resetLive() {
+  await api('/live/reset', { method: 'POST' });
+  LIVE_EVENTS_CACHE = [];
+  SEEN_EVENT_KEYS = new Set();
+  _live_state_episodes_cache = [];
+  document.getElementById('liveEventsBody').innerHTML = '<div class="log-empty">No real events captured yet.</div>';
+  document.getElementById('liveCount').textContent = '';
+  document.getElementById('episodesBody').innerHTML = '<div class="empty">No episodes yet — capture some real activity, then click "Re-segment now".</div>';
+  document.getElementById('qaBody').innerHTML = '';
+  document.getElementById('episodeCountBadge').style.display = 'none';
+  document.getElementById('recentEpisodesPanel').style.display = 'none';
+  await refreshLive();
+}
+
+// ---------- EPISODES ----------
+
+let autoSegmentTimer = null;
+
+function toggleAutoSegment() {
+  document.getElementById('autoSegmentToggle').checked ? startAutoSegment() : stopAutoSegment();
+}
+function startAutoSegment() {
+  stopAutoSegment();
+  if (!document.getElementById('autoSegmentToggle').checked) return;
+  segmentLive(false);
+  autoSegmentTimer = setInterval(() => segmentLive(false), 8000);
+}
+function stopAutoSegment() {
+  if (autoSegmentTimer) clearInterval(autoSegmentTimer);
+  autoSegmentTimer = null;
+}
+
+// ---- workspace / take me back ----
+
+function workspaceHTML(ep, idx, restorable) {
+  const w = ep.workspace || {};
+  const rows = [];
+  if (w.vscode && w.vscode.file) {
+    rows.push(`<div class="ws-row">${iconHTML('vscode', 16)}<span class="ws-label">VS Code</span>${esc(w.vscode.file)}${w.vscode.line ? ` → line ${w.vscode.line}` : ''}</div>`);
+  }
+  if (w.browser) {
+    const conn = BROWSER_CONNECTORS.has(w.browser.connector) ? w.browser.connector : 'chrome';
+    rows.push(`<div class="ws-row">${iconHTML(conn, 16)}<span class="ws-label">${CONNECTOR_LABELS[conn]}</span>${esc(w.browser.title || w.browser.url || '')}</div>`);
+  }
+  if (w.terminal && w.terminal.cwd) {
+    rows.push(`<div class="ws-row">${iconHTML('terminal', 16)}<span class="ws-label">Terminal</span>${esc(w.terminal.cwd)}</div>`);
+  }
+  if (w.git && w.git.branch) {
+    rows.push(`<div class="ws-row">${iconHTML('git', 16)}<span class="ws-label">Git</span>${esc(w.git.branch)}</div>`);
+  }
+  if (!rows.length) return '';
+
+  const resultId = `ws-result-${idx}`;
+  const button = restorable
+    ? `<button class="tiny" onclick="event.stopPropagation(); takeMeBack('${esc(ep.episode_id)}', '${resultId}', this)">Take Me Back</button>`
+    : '';
+  return `
+    <div class="ws-panel">
+      <div class="ws-title">Last state</div>
+      ${rows.join('')}
+      ${button}
+      <div class="ws-result" id="${resultId}"></div>
+    </div>
+  `;
+}
+
+async function takeMeBack(episodeId, resultElId, btn) {
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.innerHTML = '<span class="spinner"></span>Restoring…';
+  try {
+    const r = await api('/live/workspace/restore', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ episode_id: episodeId }),
+    });
+    const el = document.getElementById(resultElId);
+    if (r.error) {
+      el.innerHTML = `<div class="ws-error">${esc(r.error)}</div>`;
+    } else {
+      el.innerHTML = (r.actions || []).map(a => `<div class="ws-action">✓ ${esc(a)}</div>`).join('')
+        + (r.errors || []).map(e => `<div class="ws-error">✗ ${esc(e)}</div>`).join('');
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+// ---- knowledge graph (real subgraph, radial layout) ----
+
+const NODE_COLORS = {
+  Episode: 'var(--accent)', Project: '#94a3b8', File: 'var(--c-filesystem)',
+  BrowserResource: 'var(--c-chrome)', TerminalCommand: 'var(--c-terminal)',
+  Commit: 'var(--c-git)', Problem: 'var(--bad)', Resolution: 'var(--c-system)', Outcome: 'var(--accent-2)',
+};
+
+function truncateLabel(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+
+function renderGraphSVG(data) {
+  const episodeNode = data.nodes.find(n => n.kind === 'Episode');
+  if (!episodeNode) return '<div class="graph-loading">No graph data.</div>';
+  const others = data.nodes.filter(n => n.id !== episodeNode.id);
+  const directTargets = new Set(data.edges.filter(e => e.source === episodeNode.id).map(e => e.target));
+  const firstRing = others.filter(n => directTargets.has(n.id));
+  const secondRing = others.filter(n => !directTargets.has(n.id));
+
+  const W = 520, H = 300, cx = W / 2, cy = H / 2, R1 = 115, R2 = 150;
+  const pos = { [episodeNode.id]: [cx, cy] };
+  firstRing.forEach((n, i) => {
+    const angle = (i / firstRing.length) * 2 * Math.PI - Math.PI / 2;
+    pos[n.id] = [cx + R1 * Math.cos(angle), cy + R1 * Math.sin(angle)];
+  });
+  secondRing.forEach(n => {
+    const parentEdge = data.edges.find(e => e.target === n.id);
+    const parentPos = (parentEdge && pos[parentEdge.source]) || [cx, cy];
+    const angle = Math.atan2(parentPos[1] - cy, parentPos[0] - cx) + 0.35;
+    pos[n.id] = [cx + R2 * Math.cos(angle), cy + R2 * Math.sin(angle)];
+  });
+
+  const edgesSVG = data.edges.map(e => {
+    const [x1, y1] = pos[e.source] || [cx, cy];
+    const [x2, y2] = pos[e.target] || [cx, cy];
+    const isDirect = e.source === episodeNode.id;
+    return `<line class="graph-edge${isDirect ? ' pulse' : ''}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }).join('');
+
+  const nodesSVG = data.nodes.map(n => {
+    const [x, y] = pos[n.id] || [cx, cy];
+    const isEpisode = n.kind === 'Episode';
+    const r = isEpisode ? 22 : 13;
+    const color = NODE_COLORS[n.kind] || 'var(--muted)';
+    return `
+      <g class="graph-node${isEpisode ? ' episode' : ''}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+        <circle r="${r}" fill="${isEpisode ? 'var(--accent)' : 'var(--surface-solid)'}" stroke="${color}" stroke-width="2"/>
+        <text class="graph-node-label" text-anchor="middle" dy="${r + 13}">${esc(truncateLabel(n.label, 20))}</text>
+      </g>
+    `;
+  }).join('');
+
+  return `<svg viewBox="0 0 ${W} ${H}" class="graph-svg" role="img" aria-label="Knowledge graph">${edgesSVG}${nodesSVG}</svg>`;
+}
+
+const GRAPH_CACHE = {};
+async function loadGraph(episodeId, containerId, endpoint) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  if (GRAPH_CACHE[episodeId]) { container.innerHTML = renderGraphSVG(GRAPH_CACHE[episodeId]); return; }
+  container.innerHTML = '<div class="graph-loading"><span class="spinner"></span>Loading graph…</div>';
+  const data = await api(`${endpoint}?episode_id=${encodeURIComponent(episodeId)}`);
+  if (data.error || !data.nodes) { container.innerHTML = `<div class="graph-loading">${esc(data.error || 'No graph data.')}</div>`; return; }
+  GRAPH_CACHE[episodeId] = data;
+  container.innerHTML = renderGraphSVG(data);
+}
+
+function toggleEpisode(idx, episodeId, graphEndpoint) {
+  const card = document.getElementById('ep-card-' + idx);
+  const wasExpanded = card.classList.contains('expanded');
+  card.classList.toggle('expanded');
+  if (!wasExpanded) loadGraph(episodeId, 'graph-' + idx, graphEndpoint);
+}
+
+function episodeCardHTML(ep, idx, restorable, graphEndpoint) {
+  const connTags = ep.connectors.map(c => `<span class="src-tag" style="--src-color:${connColor(c)}">${iconHTML(c, 12)}${esc(c)}</span>`).join('');
+  const files = ep.files_touched.map(f => `<span class="file-chip">${esc(f)}</span>`).join('');
+  return `
+    <div class="ep-node" id="ep-card-${idx}" style="animation-delay:${Math.min(idx, 6) * 0.04}s">
+      <div class="glass ep-head" onclick="toggleEpisode('${idx}', '${esc(ep.episode_id)}', '${graphEndpoint}')">
+        <div class="ep-id">${esc(ep.episode_id)}</div>
+        <div class="ep-main">
+          <div class="ep-goal">${esc(ep.goal)}</div>
+          ${ep.problem ? `<div class="ep-field"><span class="ep-field-label">problem</span>${esc(ep.problem)}</div>` : ''}
+          ${ep.resolution ? `<div class="ep-field"><span class="ep-field-label">resolution</span>${esc(ep.resolution)}</div>` : ''}
+          <div class="ep-field"><span class="ep-field-label">result</span>${esc(ep.result)}</div>
+          <div class="ep-meta">
+            ${files}${connTags}
+            <span class="ep-time">${esc(formatRange(ep.start, ep.end))} · ${ep.event_count} event${ep.event_count === 1 ? '' : 's'}</span>
+          </div>
+        </div>
+        <div class="ep-chevron">›</div>
+      </div>
+      <div class="ep-body-wrap">
+        <div class="ep-body">
+          <div class="ep-body-inner">
+            ${workspaceHTML(ep, idx, restorable)}
+            <div class="glass graph-panel" style="padding:14px 16px">
+              <div class="ws-title">Knowledge graph</div>
+              <div id="graph-${idx}"><div class="graph-loading">Expand to load</div></div>
+            </div>
+            <div class="log">${eventRowsHTML(ep.events, false)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function segmentLive(manual) {
+  if (manual) document.getElementById('episodeStatus').innerHTML = '<span class="spinner"></span>segmenting…';
+  const r = await api('/live/segment', { method: 'POST' });
+  if (r.error) {
+    if (manual) document.getElementById('episodeStatus').textContent = r.error;
+    return;
+  }
+  _live_state_episodes_cache = r.episodes;
+  document.getElementById('episodesBody').innerHTML = r.episodes.length
+    ? `<div class="timeline">${r.episodes.map((ep, i) => episodeCardHTML(ep, i, true, '/live/graph')).join('')}</div>`
+    : '<div class="empty">No episodes yet.</div>';
+  document.getElementById('episodeCountBadge').style.display = '';
+  document.getElementById('episodeCountBadge').textContent = r.episodes.length;
+  document.getElementById('episodeStatus').textContent = `last segmented ${new Date().toLocaleTimeString()}`;
+  renderRecentEpisodesPreview(r.episodes);
+}
+
+async function ask(question) {
+  return api('/live/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
+}
+
+function typeInto(el, text, done) {
+  if (PREFERS_REDUCED_MOTION || !text) { el.textContent = text; if (done) done(); return; }
+  const cursor = document.createElement('span');
+  cursor.className = 'cursor-blink';
+  let i = 0;
+  const step = () => {
+    i = Math.min(text.length, i + 3);
+    el.textContent = text.slice(0, i);
+    el.appendChild(cursor);
+    if (i < text.length) requestAnimationFrame(() => setTimeout(step, 8));
+    else { cursor.remove(); if (done) done(); }
+  };
+  step();
+}
+
+function qaHTML(question, r) {
+  if (r.error) return `<div class="glass qa-item"><div class="q">${esc(question)}</div><div class="a">${esc(r.error)}</div></div>`;
+  const source = (r.reasoning || '').startsWith('groq/') ? 'groq · gpt-oss-120b' : (r.reasoning || 'template');
+  const bits = [
+    `${(r.matched_episodes || []).length || 1} episode(s) matched`,
+    r.similarity != null ? `similarity ${r.similarity}` : null,
+    `${r.grounded_in.length} graph node(s)`,
+    source,
+  ].filter(Boolean);
+  const evidence = (r.evidence || []).slice(0, 8);
+  return `
+    <div class="glass qa-item">
+      <div class="q">${esc(question)}</div>
+      <div class="a" data-answer="${esc(r.answer)}"></div>
+      ${evidence.length ? `
+        <div class="evidence-title">Evidence</div>
+        <div class="evidence-list">${evidence.map(e => `<div class="evidence-item"><span class="check">✓</span>${esc(e)}</div>`).join('')}</div>
+      ` : ''}
+      <div class="qa-meta">${bits.map(esc).join(' · ')}</div>
+    </div>
+  `;
+}
+
+function insertAnswer(containerId, question, r) {
+  const container = document.getElementById(containerId);
+  container.insertAdjacentHTML('afterbegin', qaHTML(question, r));
+  const item = container.firstElementChild;
+  const answerEl = item.querySelector('.a');
+  typeInto(answerEl, answerEl.dataset.answer);
+}
+
+async function askCustom() {
+  const input = document.getElementById('askInput');
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = '';
+  const r = await ask(question);
+  insertAnswer('qaBody', question, r);
+}
+function askSuggested(el) {
+  document.getElementById('askInput').value = el.textContent;
+  askCustom();
+}
+
+// ---------- DEMO ----------
+
+async function runDemo() {
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Running…';
+  document.getElementById('idleMsg').style.display = 'none';
+  try {
+    await api('/run-demo-session', { method: 'POST' });
+    await refreshDemo();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run demo session';
+  }
+}
+
+function renderDemoStats(s) {
+  document.getElementById('demoStatsPanel').style.display = '';
+  document.getElementById('demoStats').innerHTML = `
+    <div class="stat"><div class="n">${s.event_count}</div><div class="l">events captured</div></div>
+    <div class="stat"><div class="n">${s.real_event_count}</div><div class="l">real events</div></div>
+    <div class="stat"><div class="n">${s.episode_count}</div><div class="l">episodes segmented</div></div>
+    <div class="stat"><div class="n">${s.graph_nodes}</div><div class="l">graph nodes</div></div>
+    <div class="stat"><div class="n">${s.graph_edges}</div><div class="l">graph edges</div></div>
+    <div class="stat"><div class="n">${s.vectors_indexed}</div><div class="l">vectors indexed</div></div>
+  `;
+}
+
+async function refreshDemo() {
+  const [events, episodes, stats] = await Promise.all([api('/events'), api('/episodes'), api('/stats')]);
+  if (stats.error) return;
+  renderDemoStats(stats);
+  document.getElementById('demoEventsPanel').style.display = '';
+  document.getElementById('demoEventsBody').innerHTML = eventRowsHTML(events.events, false);
+  document.getElementById('demoEpisodesPanel').style.display = '';
+  document.getElementById('demoEpisodesBody').innerHTML = episodes.episodes.length
+    ? `<div class="timeline">${episodes.episodes.map((ep, i) => episodeCardHTML(ep, 'demo' + i, false, '/graph')).join('')}</div>`
+    : '<div class="empty">No episodes yet.</div>';
+  await renderDemoQA();
+}
+
+async function askDemo(question) {
+  return api('/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question }) });
+}
+
+async function renderDemoQA() {
+  document.getElementById('demoQaPanel').style.display = '';
+  const questions = ['why did I change database.py?', 'what was I doing?'];
+  const results = await Promise.all(questions.map(askDemo));
+  // Batch render in natural order (unlike the single-ask "afterbegin"
+  // prepend flow, which intentionally shows newest-on-top).
+  const container = document.getElementById('demoQaBody');
+  container.innerHTML = results.map((r, i) => qaHTML(questions[i], r)).join('');
+  container.querySelectorAll('.a[data-answer]').forEach(el => typeInto(el, el.dataset.answer));
+}
+
+async function askDemoCustom() {
+  const input = document.getElementById('demoAskInput');
+  const question = input.value.trim();
+  if (!question) return;
+  input.value = '';
+  const r = await askDemo(question);
+  insertAnswer('demoQaBody', question, r);
+}
+
+// ---------- boot ----------
+
+renderConnectorStrip({});
+refreshLive();
+refreshLlmPill();
+setInterval(refreshLive, 3000);
+</script>
+</body>
+</html>

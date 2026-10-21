@@ -1,0 +1,28 @@
+# docker compose up -d   →   http://localhost:8765/app
+# Configure in .env (copy .env.example). See DOCKER.md.
+services:
+  graphmemos:
+    build: .
+    image: graphmemos:latest
+    container_name: graphmemos
+    restart: unless-stopped
+    ports:
+      # Published on this computer only: the API has no login, so it must
+      # not be reachable from your network.
+      - "127.0.0.1:${GRAPHMEMOS_PORT:-8765}:8765"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # your time zone, from .env — "today" and the timeline use local time
+      TZ: "${TZ:-UTC}"
+      # report watched files with your real (host) paths
+      GRAPHMEMOS_PATH_MAP: "/workspace=${GRAPHMEMOS_WORKSPACE:-./docker/no-projects}"
+    volumes:
+      # your memory: SQLite databases and logs, kept across upgrades
+      - graphmemos-data:/data
+      # the projects folder the file and Git watchers observe (read-only)
+      - "${GRAPHMEMOS_WORKSPACE:-./docker/no-projects}:/workspace:ro"
+
+volumes:
+  graphmemos-data:

@@ -1,0 +1,26 @@
+{
+  "name": "graphmemos-connector",
+  "publisher": "graphmemos",
+  "displayName": "GraphMemOS Connector",
+  "description": "Sends real file-open/save events from this VS Code window to the local GraphMemOS live capture API.",
+  "version": "0.2.0",
+  "engines": { "vscode": "^1.70.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "graphmemos.showStatus", "title": "GraphMemOS: Show connection status" }
+    ],
+    "configuration": {
+      "title": "GraphMemOS",
+      "properties": {
+        "graphmemos.apiUrl": {
+          "type": "string",
+          "default": "",
+          "description": "Base URL of the local GraphMemOS API. Leave empty to follow GRAPHMEMOS_API_URL / graphmemos.env (default http://127.0.0.1:8765)."
+        }
+      }
+    }
+  }
+}

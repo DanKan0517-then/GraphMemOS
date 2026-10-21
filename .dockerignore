@@ -1,0 +1,18 @@
+# never ship anyone's captured memory, secrets or local builds in the image
+data/
+docker/no-projects/
+.env
+graphmemos.env
+.git/
+.venv/
+venv/
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+# host-side pieces (macOS apps, editor/browser extensions) don't run in the container
+integrations/**/*.app/
+integrations/vscode-extension/
+integrations/chrome-extension/
+.vscode/
+demo/_sandbox_repo/
+.pytest_cache/

@@ -1,0 +1,24 @@
+# No clone/build needed — pulls the published image:
+#   curl -O https://raw.githubusercontent.com/DanKan0517-then/GraphMemOS/main/docker-compose.hub.yml
+#   docker compose -f docker-compose.hub.yml up -d   →   http://localhost:8765/app
+# Optional settings (projects folder, time zone, Groq key) go in a .env next to it.
+services:
+  graphmemos:
+    image: ghcr.io/dankan0517-then/graphmemos:latest
+    container_name: graphmemos
+    restart: unless-stopped
+    ports:
+      # Local only: the API has no login, so it must not be reachable from a network.
+      - "127.0.0.1:${GRAPHMEMOS_PORT:-8765}:8765"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TZ: "${TZ:-UTC}"
+      GRAPHMEMOS_PATH_MAP: "/workspace=${GRAPHMEMOS_WORKSPACE:-/tmp}"
+    volumes:
+      - graphmemos-data:/data
+      - "${GRAPHMEMOS_WORKSPACE:-/tmp}:/workspace:ro"
+
+volumes:
+  graphmemos-data:

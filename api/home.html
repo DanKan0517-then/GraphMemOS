@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GraphMemOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-0: #07080c;
+    --surface: rgba(255,255,255,0.035);
+    --surface-hover: rgba(255,255,255,0.06);
+    --surface-solid: #14161f;
+    --border: rgba(255,255,255,0.09);
+    --border-strong: rgba(255,255,255,0.18);
+    --text: #f2f3f8;
+    --muted: #9296ab;
+    --muted-2: #5c6178;
+    --accent: #8b7bf7;
+    --accent-2: #5eead4;
+    --accent-glow: rgba(139,123,247,0.45);
+
+    --c-terminal: #10b981;
+    --c-vscode: #007acc;
+    --c-chrome: #4285f4;
+    --c-brave: #fb542b;
+    --c-filesystem: #f5a623;
+    --c-git: #f05033;
+    --c-github: #c9cbd6;
+    --c-system: #38bdf8;
+    --c-calendar: #f472b6;
+
+    --sans: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg-0);
+    color: var(--text);
+    font-family: var(--sans);
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--accent-glow); }
+  a { color: inherit; }
+  img { max-width: 100%; }
+
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  /* ---- nav ---- */
+  .nav {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 24px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    background: rgba(7,8,12,0.6); border-bottom: 1px solid var(--border);
+  }
+  .nav-brand { display: flex; align-items: center; gap: 9px; font-family: var(--mono); font-weight: 600; font-size: 15px; text-decoration: none; }
+  .nav-glyph { width: 24px; height: 24px; border-radius: 7px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 14px var(--accent-glow); flex-shrink: 0; }
+  .nav-cta {
+    font-family: var(--sans); font-size: 13px; font-weight: 700; color: #fff; text-decoration: none;
+    background: linear-gradient(135deg, var(--accent), #6f5fe8); padding: 9px 18px; border-radius: 9px;
+    box-shadow: 0 4px 16px rgba(139,123,247,0.3); transition: filter 0.15s, transform 0.15s;
+  }
+  .nav-cta:hover { filter: brightness(1.1); }
+  .nav-cta:active { transform: scale(0.96); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .rec-toggle {
+    display: inline-flex; align-items: center; gap: 8px; font-family: var(--sans); font-size: 13px; font-weight: 600;
+    color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); padding: 8px 14px;
+    border-radius: 9px; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .rec-toggle:hover { background: var(--surface-hover); }
+  .rec-toggle:disabled { opacity: 0.5; cursor: default; }
+  .rec-toggle .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px rgba(52,211,153,0.6); }
+  .rec-toggle[aria-pressed="true"] { color: #fbbf24; border-color: rgba(251,191,36,0.5); background: rgba(251,191,36,0.1); }
+  .rec-toggle[aria-pressed="true"] .rec-dot { background: #fbbf24; box-shadow: none; }
+  @media (max-width: 460px) { .rec-toggle .rec-text { display: none; } .rec-toggle { padding: 8px 11px; } }
+
+  /* ---- section shell ---- */
+  section { padding: 100px 24px; position: relative; }
+  .inner { max-width: 900px; margin: 0 auto; }
+  .inner-narrow { max-width: 680px; margin: 0 auto; }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--accent-2); margin: 0 0 18px; font-weight: 500;
+  }
+  h1, h2, h3 { font-weight: 800; text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: clamp(28px, 4.5vw, 44px); line-height: 1.12; margin-bottom: 22px; }
+  .lede { font-size: 18px; line-height: 1.65; color: var(--muted); max-width: 62ch; }
+  .lede b, .lede strong { color: var(--text); font-weight: 700; }
+  code.inline { font-family: var(--mono); font-size: 0.88em; color: var(--accent-2); background: rgba(94,234,212,0.1); padding: 2px 7px; border-radius: 5px; }
+
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.7s cubic-bezier(0.2,0.7,0.2,1), transform 0.7s cubic-bezier(0.2,0.7,0.2,1); }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1.visible { transition-delay: 0.08s; }
+  .reveal-delay-2.visible { transition-delay: 0.16s; }
+  .reveal-delay-3.visible { transition-delay: 0.24s; }
+
+  /* ---- hero ---- */
+  .hero { padding: 0; min-height: min(92vh, 820px); display: flex; align-items: center; position: relative; overflow: hidden; }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 900px 600px at 50% 0%, rgba(139,123,247,0.22), transparent 60%),
+                radial-gradient(ellipse 700px 500px at 90% 30%, rgba(94,234,212,0.1), transparent 55%);
+    pointer-events: none;
+  }
+  #heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.85; }
+  .hero-content { position: relative; z-index: 2; max-width: 780px; margin: 0 auto; text-align: center; padding: 40px 24px; }
+  .hero h1 { font-size: clamp(38px, 7vw, 68px); line-height: 1.05; margin-bottom: 22px; }
+  .hero h1 .grad { background: linear-gradient(120deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lede { margin: 0 auto 34px; font-size: 19px; }
+  .hero-ctas { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    font-family: var(--sans); font-size: 15px; font-weight: 700; color: #fff; text-decoration: none;
+    background: linear-gradient(135deg, var(--accent), #6f5fe8); padding: 15px 28px; border-radius: 11px;
+    box-shadow: 0 8px 28px rgba(139,123,247,0.35); transition: filter 0.15s, transform 0.15s;
+    display: inline-block;
+  }
+  .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn-secondary {
+    font-family: var(--sans); font-size: 15px; font-weight: 700; color: var(--text); text-decoration: none;
+    background: var(--surface); border: 1px solid var(--border); padding: 15px 26px; border-radius: 11px;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .btn-secondary:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+  .scroll-cue { position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); color: var(--muted-2); font-family: var(--mono); font-size: 11px; text-align: center; z-index: 2; }
+  .scroll-cue .arrow { display: block; margin: 8px auto 0; animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+  /* ---- problem section quote card ---- */
+  .quote-card { padding: 28px 30px; margin-top: 32px; }
+  .quote-card p { font-size: 16.5px; line-height: 1.7; color: var(--text); margin: 0; }
+  .quote-card .tag { font-family: var(--mono); font-size: 11px; color: var(--muted-2); margin-top: 14px; }
+
+  /* ---- 3-step flow ---- */
+  .flow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 40px; }
+  @media (max-width: 720px) { .flow { grid-template-columns: 1fr; } }
+  .flow-step { padding: 26px 24px; position: relative; }
+  .flow-step .num { font-family: var(--mono); font-size: 12px; color: var(--accent); margin-bottom: 12px; }
+  .flow-step h3 { font-size: 18px; margin-bottom: 8px; }
+  .flow-step p { font-size: 14px; color: var(--muted); line-height: 1.6; margin: 0; }
+  .flow-arrow { display: none; }
+  @media (min-width: 721px) {
+    .flow-step:not(:last-child)::after {
+      content: '\2192'; position: absolute; right: -22px; top: 50%; transform: translateY(-50%);
+      color: var(--muted-2); font-size: 18px;
+    }
+  }
+
+  /* ---- connector grid ---- */
+  .conn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 40px; }
+  @media (max-width: 720px) { .conn-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 460px) { .conn-grid { grid-template-columns: 1fr; } }
+  .conn-card { padding: 20px; display: flex; gap: 13px; align-items: flex-start; transition: transform 0.2s, border-color 0.2s; }
+  .conn-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+  .conn-icon { width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .conn-icon img { display: block; }
+  .conn-card h4 { font-size: 14.5px; margin: 0 0 4px; font-weight: 700; }
+  .conn-card p { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.5; }
+
+  /* ---- episode example ---- */
+  .episode-chain { display: flex; flex-direction: column; gap: 0; margin-top: 36px; }
+  .chain-item { display: flex; align-items: center; gap: 16px; padding: 12px 0; }
+  .chain-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted-2); flex-shrink: 0; }
+  .chain-line { width: 1.5px; height: 22px; background: var(--border-strong); margin-left: 3.75px; }
+  .chain-text { font-size: 14.5px; color: var(--muted); font-family: var(--mono); }
+  .chain-result { margin-top: 8px; }
+  .chain-result .glass { padding: 20px 24px; display: flex; align-items: center; gap: 14px; }
+  .chain-result .badge { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), var(--accent-2)); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .chain-result strong { font-size: 16px; }
+
+  /* ---- graph relationships ---- */
+  .rel-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 36px; }
+  .rel-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  .rel-row .from { font-family: var(--mono); font-size: 13px; color: var(--accent); font-weight: 600; min-width: 90px; }
+  .rel-row .arrow { color: var(--muted-2); }
+  .rel-row .to { font-family: var(--mono); font-size: 13px; color: var(--text); }
+
+  /* ---- ask example ---- */
+  .ask-demo { margin-top: 36px; padding: 26px 28px; }
+  .ask-demo .q-line { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--surface-solid); border: 1px solid var(--border); border-radius: 11px; font-size: 15px; }
+  .ask-demo .q-line .arrow-icon { margin-left: auto; color: var(--accent); }
+  .ask-demo .a-line { margin-top: 18px; font-size: 15.5px; line-height: 1.6; color: var(--text); }
+  .ask-demo .a-label { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-2); margin-bottom: 8px; }
+  .evidence-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .evidence-tag { font-family: var(--mono); font-size: 11.5px; color: var(--accent-2); background: rgba(94,234,212,0.08); border: 1px solid rgba(94,234,212,0.22); padding: 4px 10px; border-radius: 100px; }
+  .powered-by { font-family: var(--mono); font-size: 11px; color: var(--muted-2); margin-top: 18px; }
+
+  /* ---- take me back ---- */
+  .restore-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 36px; }
+  .restore-row { display: flex; align-items: center; gap: 14px; padding: 14px 18px; }
+  .restore-row .icon { width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .restore-row .label { font-family: var(--mono); font-size: 11px; color: var(--muted-2); text-transform: uppercase; min-width: 70px; }
+  .restore-row .val { font-size: 13.5px; }
+
+  /* ---- final cta ---- */
+  .final-cta { text-align: center; padding: 130px 24px; }
+  .final-cta h2 { margin-bottom: 30px; }
+
+  /* ---- credits ---- */
+  footer { padding: 60px 24px 50px; border-top: 1px solid var(--border); text-align: center; }
+  .credits-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-2); margin-bottom: 20px; }
+  .credits-names { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
+  .credit-name { font-family: var(--sans); font-weight: 700; font-size: 16px; color: var(--text); position: relative; }
+  .credit-name::after { content: ''; display: block; height: 2px; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 0.3s ease; margin-top: 4px; }
+  .credit-name:hover::after { width: 100%; }
+  .footer-tag { font-family: var(--mono); font-size: 11.5px; color: var(--muted-2); margin-top: 34px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a class="nav-brand" href="/">
+    <span class="nav-glyph"></span>graphmemos
+  </a>
+  <div class="nav-actions">
+    <button class="rec-toggle" id="recToggle" type="button" aria-pressed="false" hidden
+            title="Pause recording — nothing is captured until you resume">
+      <span class="rec-dot" aria-hidden="true"></span><span class="rec-text">Pause recording</span>
+    </button>
+    <a class="nav-cta" href="/app">Launch app</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-content">
+    <h1>Your brain forgets.<br><span class="grad">This doesn't.</span></h1>
+    <p class="lede">GraphMemOS watches what you <em>actually</em> do across VS Code, your terminal, Git, and your browser — then lets you just <b>ask</b> what happened. No notes app. No guessing. No "wait, why did I write this?"</p>
+    <div class="hero-ctas">
+      <a class="btn-primary" href="/app">Launch GraphMemOS</a>
+      <a class="btn-secondary" href="#problem">See how it works</a>
+    </div>
+  </div>
+  <div class="scroll-cue">scroll<span class="arrow">↓</span></div>
+</section>
+
+<section id="problem">
+  <div class="inner-narrow reveal">
+    <div class="eyebrow">we've all been there</div>
+    <h2>It's been three hours. What were you even doing?</h2>
+    <p class="lede">You come back to your laptop and... nothing. You know you touched <code class="inline">database.py</code>. You know tests were failing at some point. You vaguely remember a docs tab. But the actual story — the <em>why</em> — is gone. Your memory doesn't save state. It should.</p>
+    <div class="glass quote-card reveal reveal-delay-1">
+      <p>"I was fixing some auth issue... I opened some documentation... I changed database.py... I think I was on <code class="inline">feature/auth</code>?" — but the exact sequence is lost.</p>
+      <div class="tag">// every developer, every Monday</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="inner reveal">
+    <div class="eyebrow">the fix</div>
+    <h2>It watches. It connects the dots. You just ask.</h2>
+    <p class="lede">GraphMemOS is an episodic memory system for developers — it turns your raw activity into an actual, queryable memory.</p>
+    <div class="flow">
+      <div class="glass flow-step reveal reveal-delay-1">
+        <div class="num">01 — capture</div>
+        <h3>It sees your real activity</h3>
+        <p>Real connectors watch VS Code, your browser, terminal, and Git — no manual logging, ever.</p>
+      </div>
+      <div class="glass flow-step reveal reveal-delay-2">
+        <div class="num">02 — connect</div>
+        <h3>It groups it into episodes</h3>
+        <p>Time, semantic similarity, project, files, and Git relationships fuse scattered events into one real story.</p>
+      </div>
+      <div class="glass flow-step reveal reveal-delay-3">
+        <div class="num">03 — recall</div>
+        <h3>You just ask</h3>
+        <p>"Why did I change this?" gets answered from real evidence — grounded, not guessed.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="inner reveal">
+    <div class="eyebrow">what it's actually watching</div>
+    <h2>Every tool you already use. For real, not scripted.</h2>
+    <p class="lede">Nine real connectors, running in the background on your own machine. Nothing here is a demo.</p>
+    <div class="conn-grid" id="connGrid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="inner reveal">
+    <div class="eyebrow">the memory unit</div>
+    <h2>Random events become one actual story</h2>
+    <p class="lede">The Memory Formation Engine doesn't just log events — it figures out which ones belong together.</p>
+    <div class="episode-chain">
+      <div class="chain-item"><span class="chain-dot"></span><span class="chain-text">opened auth.py</span></div>
+      <div class="chain-line"></div>
+      <div class="chain-item"><span class="chain-dot"></span><span class="chain-text">searched JWT documentation</span></div>
+      <div class="chain-line"></div>
+      <div class="chain-item"><span class="chain-dot"></span><span class="chain-text">edited auth.py</span></div>
+      <div class="chain-line"></div>
+      <div class="chain-item"><span class="chain-dot"></span><span class="chain-text">pytest failed</span></div>
+      <div class="chain-line"></div>
+      <div class="chain-item"><span class="chain-dot"></span><span class="chain-text">edited database.py</span></div>
+      <div class="chain-line"></div>
+      <div class="chain-item"><span class="chain-dot"></span><span class="chain-text">pytest passed → git commit</span></div>
+    </div>
+    <div class="chain-result reveal reveal-delay-2">
+      <div class="glass">
+        <div class="badge">◆</div>
+        <div><strong>One episode.</strong> <span style="color:var(--muted)">"Fix JWT authentication" — not six disconnected logs.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="inner reveal">
+    <div class="eyebrow">it's got receipts</div>
+    <h2>Every episode remembers its whole web</h2>
+    <p class="lede">This isn't a flat list. It's a real knowledge graph — you can trace exactly how one change connects to everything around it.</p>
+    <div class="rel-grid">
+      <div class="glass rel-row"><span class="from">Episode</span><span class="arrow">→</span><span class="to">Project</span></div>
+      <div class="glass rel-row"><span class="from">Episode</span><span class="arrow">→</span><span class="to">File</span></div>
+      <div class="glass rel-row"><span class="from">Episode</span><span class="arrow">→</span><span class="to">Browser Resource</span></div>
+      <div class="glass rel-row"><span class="from">Episode</span><span class="arrow">→</span><span class="to">Terminal Command</span></div>
+      <div class="glass rel-row"><span class="from">Episode</span><span class="arrow">→</span><span class="to">Git Commit</span></div>
+      <div class="glass rel-row"><span class="from">Episode</span><span class="arrow">→</span><span class="to">Outcome</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="inner reveal">
+    <div class="eyebrow">powered by groq · gpt-oss-120b</div>
+    <h2>"Why did I change database.py?" Just ask.</h2>
+    <p class="lede">Real retrieval — graph, vector, and temporal search combined — feeds real evidence to an LLM that's told, explicitly: explain this, don't invent anything.</p>
+    <div class="glass ask-demo reveal reveal-delay-1">
+      <div class="q-line">Why did I change database.py?<span class="arrow-icon">➤</span></div>
+      <div class="a-line">
+        <div class="a-label">Answer</div>
+        You changed database.py while fixing the PostgreSQL configuration issue that was causing the tests to fail.
+      </div>
+      <div class="evidence-tags">
+        <span class="evidence-tag">✓ database.py modified</span>
+        <span class="evidence-tag">✓ pytest failed</span>
+        <span class="evidence-tag">✓ PostgreSQL docs opened</span>
+        <span class="evidence-tag">✓ pytest passed</span>
+        <span class="evidence-tag">✓ git commit created</span>
+      </div>
+    </div>
+    <div class="powered-by">// no GROQ_API_KEY? falls back to a deterministic template — still grounded, zero hallucination either way.</div>
+  </div>
+</section>
+
+<section>
+  <div class="inner reveal">
+    <div class="eyebrow">time machine, sort of</div>
+    <h2>One click. Same file. Same line. Same tab.</h2>
+    <p class="lede">"Take Me Back" reopens your actual workspace from that exact moment — not a screenshot, the real thing.</p>
+    <div class="restore-grid">
+      <div class="glass restore-row"><span class="icon" id="restore-vscode"></span><span class="label">VS Code</span><span class="val">auth.py → line 87</span></div>
+      <div class="glass restore-row"><span class="icon" id="restore-brave"></span><span class="label">Brave</span><span class="val">JWT documentation</span></div>
+      <div class="glass restore-row"><span class="icon" id="restore-terminal"></span><span class="label">Terminal</span><span class="val">~/GraphMemOS</span></div>
+      <div class="glass restore-row"><span class="icon" id="restore-git"></span><span class="label">Git</span><span class="val">feature/auth</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta">
+  <div class="inner-narrow reveal">
+    <h2>Stop losing your own train of thought.</h2>
+    <a class="btn-primary" href="/app">Launch GraphMemOS</a>
+  </div>
+</section>
+
+<footer>
+  <div class="credits-label">built by</div>
+  <div class="credits-names">
+    <span class="credit-name">Dhanushkanth</span>
+    <span class="credit-name">NehaLakshme</span>
+    <span class="credit-name">Sowshitha R</span>
+  </div>
+  <div class="footer-tag">graphmemos — episodic memory for developers</div>
+</footer>
+
+<script>
+const PREFERS_REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---- brand icons (shared visual language with the app) ----
+const BRAND_IMG = {
+  vscode: 'https://cdn.simpleicons.org/visualstudiocode',
+  chrome: 'https://cdn.simpleicons.org/googlechrome',
+  brave: 'https://cdn.simpleicons.org/brave',
+  git: 'https://cdn.simpleicons.org/git',
+  github: 'https://cdn.simpleicons.org/github/e6e6e6',
+};
+const SVG_ICONS = {
+  terminal: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M6.5 10l3.5 2.5-3.5 2.5M12.5 15h5"/></svg>`,
+  filesystem: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="${c}"><path d="M3 5.5A2 2 0 0 1 5 3.5h4l2 2h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-13z"/></svg>`,
+  system: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="12.5" rx="1.5"/><path d="M8.5 20.5h7M12 17v3.5"/></svg>`,
+  calendar: c => `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4.5M16 3v4.5"/></svg>`,
+};
+const COLORS = {
+  terminal: '#10b981', vscode: '#007acc', chrome: '#4285f4', brave: '#fb542b',
+  filesystem: '#f5a623', git: '#f05033', github: '#c9cbd6', system: '#38bdf8', calendar: '#f472b6',
+};
+function iconHTML(connector, size) {
+  size = size || 18;
+  if (BRAND_IMG[connector]) {
+    return `<img src="${BRAND_IMG[connector]}" width="${size}" height="${size}" alt="${connector}"
+      onerror="this.outerHTML='<span style=\\'display:block;width:${size}px;height:${size}px;border-radius:50%;background:${COLORS[connector]}\\'></span>'">`;
+  }
+  return SVG_ICONS[connector] ? SVG_ICONS[connector](COLORS[connector]) : '';
+}
+
+const CONNECTORS = [
+  ['vscode', 'VS Code', 'Every file you open, edit, and save — with cursor position and real diffs.'],
+  ['chrome', 'Chrome', 'Every tab you open while you work. Docs, Stack Overflow, all of it.'],
+  ['brave', 'Brave', 'Same as Chrome, own identity — self-detected automatically.'],
+  ['terminal', 'Terminal', 'Every command you run, with exit codes. pytest failed? It knows.'],
+  ['git', 'Git', 'Every commit, every branch switch, on the repos you actually work in.'],
+  ['github', 'GitHub', 'Your pushes, PRs, issues, and reviews across your whole account.'],
+  ['filesystem', 'Filesystem', 'Real file and folder activity — even outside your editor.'],
+  ['calendar', 'Calendar', 'Real meetings, so "what was I doing at 2pm" has a real answer.'],
+  ['system', 'Active window', 'Which app has focus, so context switches are part of the story too.'],
+];
+document.getElementById('connGrid').innerHTML = CONNECTORS.map(([id, name, desc]) => `
+  <div class="glass conn-card">
+    <span class="conn-icon">${iconHTML(id, 26)}</span>
+    <div><h4>${name}</h4><p>${desc}</p></div>
+  </div>
+`).join('');
+
+['vscode', 'brave', 'terminal', 'git'].forEach(id => {
+  const el = document.getElementById('restore-' + id);
+  if (el) el.innerHTML = iconHTML(id, 20);
+});
+
+// ---- scroll reveal ----
+const revealEls = document.querySelectorAll('.reveal');
+if (PREFERS_REDUCED_MOTION) {
+  revealEls.forEach(el => el.classList.add('visible'));
+} else {
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => io.observe(el));
+}
+
+// ---- hero constellation (Canvas, not hand-authored SVG paths) ----
+(function () {
+  const canvas = document.getElementById('heroCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, points;
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth * DPR;
+    H = canvas.height = canvas.offsetHeight * DPR;
+  }
+  function init() {
+    resize();
+    const count = Math.min(50, Math.max(18, Math.floor((W * H) / 65000)));
+    points = Array.from({ length: count }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.3 * DPR, vy: (Math.random() - 0.5) * 0.3 * DPR,
+    }));
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    const maxDist = 150 * DPR;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        const dx = points[i].x - points[j].x, dy = points[i].y - points[j].y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < maxDist) {
+          ctx.strokeStyle = `rgba(139,123,247,${0.16 * (1 - dist / maxDist)})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(points[i].x, points[i].y); ctx.lineTo(points[j].x, points[j].y); ctx.stroke();
+        }
+      }
+    }
+    for (const p of points) {
+      ctx.fillStyle = 'rgba(94,234,212,0.6)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.6 * DPR, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function step() {
+    for (const p of points) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+    }
+  }
+  function tick() { step(); draw(); requestAnimationFrame(tick); }
+
+  init();
+  if (PREFERS_REDUCED_MOTION) {
+    draw();
+  } else {
+    requestAnimationFrame(tick);
+    window.addEventListener('resize', init);
+  }
+})();
+
+// Recording pause / resume — same switch as the dashboard and Gem's menu bar.
+(function () {
+  const btn = document.getElementById('recToggle');
+  const text = btn.querySelector('.rec-text');
+  const base = location.protocol.startsWith('http') ? '' : 'http://127.0.0.1:8765';
+  let paused = null;
+
+  function render() {
+    btn.hidden = paused === null;
+    btn.setAttribute('aria-pressed', String(!!paused));
+    text.textContent = paused ? 'Resume recording' : 'Pause recording';
+    btn.setAttribute('aria-label', paused ? 'Resume recording' : 'Pause recording');
+    btn.title = paused ? 'Recording is paused — click to resume' : 'Pause recording — nothing is captured until you resume';
+  }
+
+  async function call(path, method) {
+    const res = await fetch(base + path, { method: method || 'GET' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  async function refresh() {
+    try { paused = !!(await call('/capture/status')).paused; } catch (e) { paused = null; }
+    render();
+  }
+
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try { paused = !!(await call(paused ? '/capture/resume' : '/capture/pause', 'POST')).paused; }
+    catch (e) { await refresh(); }
+    finally { btn.disabled = false; render(); }
+  });
+
+  refresh();
+  setInterval(refresh, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>
