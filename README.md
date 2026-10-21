@@ -270,6 +270,10 @@ rejection, privacy delete), port configuration (including a repo-wide scan for l
 | Old episodes look different | v2 re-segments the stored timeline once on first start; raw events are untouched |
 
 ---
+<img width="1512" height="818" alt="Screenshot 2026-10-21 at 10 57 51 AM" src="https://github.com/user-attachments/assets/5e77f4e4-e360-4a43-bf6e-a35a5ac6cbfa" />
+<img width="1512" height="828" alt="Screenshot 2026-10-21 at 10 57 35 AM" src="https://github.com/user-attachments/assets/9366f79e-f8fd-4057-949f-fb6fbcf4ab9b" />
+<img width="1512" height="828" alt="Screenshot 2026-10-21 at 10 57 43 AM" src="https://github.com/user-attachments/assets/9121b4c3-0023-4fdc-a6e6-84afbf5ed615" />
+
 
 ## Layout
 
