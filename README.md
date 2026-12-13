@@ -1,9 +1,48 @@
-# GraphMemOS — a voice-controlled personal memory OS
+# GraphMemOS — a voice-controlled desktop agent with episodic memory
 
-GraphMemOS captures your real activity (terminal, VS Code, filesystem/Finder, Git,
-GitHub, the focused macOS app, Calendar, Chrome and Brave), groups it into
-explainable **work episodes**, answers questions about it, opens apps and projects
-on your Mac, and restores previous workspaces. You can drive it by voice or text.
+Say **"Hi Gem"** and tell it what to do. GraphMemOS is an AI agent that runs on your Mac,
+remembers what you've worked on, and acts on it. It captures your real activity (terminal,
+VS Code, filesystem/Finder, Git, GitHub, the focused macOS app, Calendar, Chrome and Brave),
+groups it into explainable **work episodes**, and uses that memory to answer questions,
+open apps and projects, operate the screen, and restore previous workspaces. You can drive
+it by voice or text.
+
+## How Gem works (the agent)
+
+```
+"Hi Gem, open Chrome, pick the Alex profile and search what a car is"
+        │  on-device speech recognition (wake word, nothing leaves the Mac)
+        ▼
+  intent router ── rules first (deterministic, offline) ──▶ single validated action
+        │ can't place it / multi-step request
+        ▼
+  LLM fallback (Groq) ──▶ plan → act (tool call) → observe (look at the screen / tool result) → repeat
+                               │
+                               ▼
+              12 tools, every one routed through validated controllers
+```
+
+- **Rules first, LLM second.** Every utterance first goes through a deterministic intent router
+  (`assistant/intent_router.py`). Simple commands ("open VS Code", "what did I work on yesterday?")
+  never touch an LLM. Only requests the rules can't fully handle go to the LLM.
+- **Plan-act-observe loop.** For multi-step or loosely phrased requests, the desktop agent
+  (`assistant/agent.py`) plans the steps, calls one tool at a time, reads the result, and decides
+  what to do next. It uses `look` to see what's on screen before clicking, and retries once with a
+  better label if a step fails. It's capped at 10 tool calls and 45 seconds per request.
+- **Tools:** `open_app`, `open_url`, `web_search`, `look`, `click`, `type_text`, `press_keys`,
+  `new_file`, `create_folder`, `open_project`, `ask_memory`, `finish`.
+- **Memory as a tool.** `ask_memory` and `open_project` query the episodic memory, so the agent can
+  handle requests like "open the project I was coding yesterday" or "what was the last error in my
+  terminal?" with answers grounded in captured events.
+- **Safe by design.** The model never produces commands to run. It only picks a tool and arguments,
+  and the controller decides whether that's allowed: allowlisted keys, no clicks on Delete, Pay or
+  Send, nothing in Terminal or System Settings, and only real installed apps. The final reply
+  only claims what the tools actually reported as done.
+
+**Stack:** Python, FastAPI, Groq (LLM tool calling + optional Whisper), NetworkX, SQLite,
+Swift (on-device speech + menu-bar voice agent), JavaScript (dashboard, VS Code and browser extensions).
+
+## Architecture
 
 ```
 connectors (integrations/) ──POST /live/ingest──▶ timeline (SQLite)
@@ -12,6 +51,7 @@ connectors (integrations/) ──POST /live/ingest──▶ timeline (SQLite)
                          Memory Formation Engine v2 → episodes + workspace snapshots
                                                     │
      dashboard / voice ──▶ intent router ──▶ memory Q&A · app control · restoration
+                                 └─▶ desktop agent (LLM plan-act-observe over 12 tools)
 ```
 
 - Backend: FastAPI on **http://127.0.0.1:8765** (was 8000 — see [MIGRATION.md](MIGRATION.md))
@@ -146,6 +186,7 @@ and `/live/ask` uses the same reasoning engine.
 | "Summarize that session", "Which files did I change in it?" | follow-ups scoped to the episodes cited in the previous answer (context persists across restarts) |
 | "Restore the workspace I was using before my last break", "Restore my previous coding workspace" | shows a restoration plan and waits for **"yes"** or the Restore button; "cancel" aborts |
 | "Search for jwt" | keyword search over captured events |
+| "Open Chrome, pick the Alex profile and search what a car is", "Close this tab and go back" | multi-step: the desktop agent plans it, then looks, clicks, types and verifies step by step |
 | "Delete my files", "shut down", "run …" | refused: actions are allowlisted |
 
 **Speech recognition**
@@ -279,8 +320,8 @@ rejection, privacy delete), port configuration (including a repo-wide scan for l
 
 ```
 api/            main.py (FastAPI), __main__.py (python -m api), web/ (dashboard), dashboard.html (classic)
-assistant/      intent_router.py, resolver.py, service.py   — unified voice/text assistant
-control/        app_control.py                              — allowlisted, verified macOS app control
+assistant/      intent_router.py, resolver.py, service.py, agent.py — voice/text assistant + desktop agent
+control/        app_control.py, ui_control.py               — allowlisted, verified app and on-screen control
 core/           config.py                                   — single configuration source
 memory/         episode_segmentation.py (engine v2), episode_service.py (incremental, background)
 retrieval/      reasoning_engine.py, timeparse.py, vector_search.py
