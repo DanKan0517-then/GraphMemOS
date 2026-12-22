@@ -40,7 +40,7 @@ export function ConnectorsSection() {
             <div className="label mb-4">Connectors</div>
             <h2 className="font-display text-[44px] leading-[1.02] tracking-[-0.015em] md:text-[56px]">Nine sources, one event stream.</h2>
           </div>
-          <p className="self-end text-[14.5px] text-mist lg:col-span-5 lg:col-start-8">All nine are built in the GraphMemOS app, so editor, browser, terminal, repository, desktop and calendar context can meet in the same episode. Six run on both the Mac install and Docker; GitHub, Active Window and Calendar need the Mac install. The installer connects everything except the browser extension, which needs one manual step.</p>
+          <p className="self-end text-[14.5px] text-mist lg:col-span-5 lg:col-start-8">All nine are built in the GraphMemOS app, so editor, browser, terminal, repository, desktop and calendar context can meet in the same episode. Six run on both the Mac install and Docker; GitHub, Active Window and Calendar need the Mac install. The installer sets up the rest, with a few things left to you: loading the browser extension (three clicks), approving the macOS permission prompts, and signing in with the GitHub CLI (gh auth login) for GitHub. Terminal capture needs zsh or PowerShell; bash isn’t supported yet.</p>
         </div>
         <div className="mt-12 grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {CONNECTORS.map((c) => (

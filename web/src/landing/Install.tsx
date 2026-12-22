@@ -152,8 +152,8 @@ export function Install() {
               </ol>
               <div className="flex flex-col gap-4 lg:col-span-4 lg:col-start-9">
                 <div className="rounded-md border border-line p-4">
-                  <div className="label mb-2">One manual step</div>
-                  <p className="text-[13px] text-mist">Browsers don’t let installers add extensions. To connect Chrome, Edge or Brave, open the extensions page, turn on Developer mode, click Load unpacked and pick the folder the installer shows you.</p>
+                  <div className="label mb-2">Left to you</div>
+                  <p className="text-[13px] text-mist">Browsers don’t let installers add extensions: to connect Chrome, Edge or Brave, open the extensions page, turn on Developer mode, click Load unpacked and pick the folder the installer shows you. On a Mac, also approve the permission prompts, and run gh auth login if you want GitHub activity. Terminal capture needs zsh or PowerShell.</p>
                 </div>
                 <div className="rounded-md border border-line p-4">
                   <div className="label mb-2">Good to know</div>
