@@ -65,7 +65,7 @@ export function EventInspector({ event, onClose }: { event: MemoryEvent | null; 
                     )
                   }
                 />
-                {spec && <KV k="Connector" v={`${spec.name} · ${spec.report === 'not-in-report' ? 'proposed, not built' : spec.report === 'real' ? 'real in prototype' : 'scripted in prototype'}`} />}
+                {spec && <KV k="Connector" v={`${spec.name} · ${spec.report === 'built' ? (spec.runs === 'mac' ? 'built, Mac only' : 'built') : spec.report === 'not-in-report' ? 'proposed, not built' : spec.report === 'real' ? 'real in prototype' : 'scripted in prototype'}`} />}
               </dl>
               <div className="label mb-2 mt-5">Normalised record</div>
               <pre className="overflow-x-auto rounded-sm border border-line bg-ink-0 p-3 font-mono text-[11.5px] leading-relaxed text-bone-dim scroll-thin">{json}</pre>

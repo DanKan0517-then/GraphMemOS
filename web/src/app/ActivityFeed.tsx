@@ -220,7 +220,7 @@ export function ActivityFeed({ variant, limit, initialSource = null }: Props) {
           </a>
         )}
       </div>
-      {isDemo && <div className="mt-2 flex items-center gap-2 font-mono text-[10.5px] text-mist-dim"><Tag tone="mint">sample</Tag> Events from Terminal, Brave, GitHub, Active Window and Calendar are illustrative; those connectors are not built.</div>}
+      {isDemo && <div className="mt-2 flex items-center gap-2 font-mono text-[10.5px] text-mist-dim"><Tag tone="mint">sample</Tag> These events are illustrative sample data, not your activity.</div>}
       <EventInspector event={inspect} onClose={() => setInspect(null)} />
     </div>
   )

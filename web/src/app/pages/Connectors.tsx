@@ -28,7 +28,7 @@ function Detail({ spec, onClose }: { spec: ConnectorSpec; onClose: () => void })
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[18px] text-bone">{spec.name}</h2>
             <StatusPill status={st.status} paused={paused} />
-            <Tag tone={spec.report === 'real' ? 'mem' : spec.report === 'scripted' ? 'mint' : 'default'}>{REPORT_STATUS_LABEL[spec.report]}</Tag>
+            <Tag tone={spec.report === 'built' || spec.report === 'real' ? 'mem' : spec.report === 'scripted' ? 'mint' : 'default'}>{REPORT_STATUS_LABEL[spec.report]}{spec.runs === 'mac' ? ' · Mac only' : ''}</Tag>
           </div>
           <div className="mt-0.5 font-mono text-[11px] text-mist">
             {spec.category} · {spec.mechanism}
@@ -249,7 +249,7 @@ export function ConnectorsPage() {
   return (
     <div className="flex flex-col gap-10">
       <PageHeader eyebrow="Connectors & integrations" title="Where your memory comes from" aside={isDemo ? <DemoBadge /> : <span className="font-mono text-[11px] text-mist">backend {backend.state}</span>}>
-        Nine sources feed one normalised event stream. Four are part of the report’s prototype; five are defined here as integration boundaries and are not built. A connector is shown as Connected only when a backend confirms it.
+        Nine sources feed one normalised event stream. All nine are built in the GraphMemOS app; GitHub, Active Window and Calendar run on the Mac install only. A connector is shown as Connected only when a backend confirms it.
       </PageHeader>
 
       <div className={cx('grid gap-6', spec && 'xl:grid-cols-[1fr_520px]')}>

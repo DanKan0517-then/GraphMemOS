@@ -24,7 +24,7 @@ export function Explorer() {
             <p className="text-mist">Trace an episode, or pick two nodes to see the shortest path between them.</p>
           </div>
         </div>
-        <GraphExplorer graph={demoGraph} variant="embed" demo reducedMotion={reducedMotion} initialSelected="out:fix" sourceNote="Sample graph built from the report’s demonstration session using the Table 4.10 schema. Brave, GitHub and Calendar nodes come from proposed connectors." />
+        <GraphExplorer graph={demoGraph} variant="embed" demo reducedMotion={reducedMotion} initialSelected="out:fix" sourceNote="Sample graph built from the report’s demonstration session using the Table 4.10 schema. Dashed Brave, GitHub and Calendar nodes come from connectors added after the report." />
       </div>
     </section>
   )
@@ -40,7 +40,7 @@ export function ConnectorsSection() {
             <div className="label mb-4">Connectors</div>
             <h2 className="font-display text-[44px] leading-[1.02] tracking-[-0.015em] md:text-[56px]">Nine sources, one event stream.</h2>
           </div>
-          <p className="self-end text-[14.5px] text-mist lg:col-span-5 lg:col-start-8">The report builds four connectors. GraphMemOS also defines the interface for five more, so editor, browser, terminal, repository, desktop and calendar context can meet in the same episode. None of the five is implemented yet, and the product says so wherever they appear.</p>
+          <p className="self-end text-[14.5px] text-mist lg:col-span-5 lg:col-start-8">All nine are built in the GraphMemOS app, so editor, browser, terminal, repository, desktop and calendar context can meet in the same episode. Six run on both the Mac install and Docker; GitHub, Active Window and Calendar need the Mac install. The installer connects everything except the browser extension, which needs one manual step.</p>
         </div>
         <div className="mt-12 grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
           {CONNECTORS.map((c) => (
@@ -53,8 +53,8 @@ export function ConnectorsSection() {
                   <div className="text-[14.5px] text-bone">{c.name}</div>
                   <div className="font-mono text-[10.5px] text-mist-dim">{c.category}</div>
                 </div>
-                <Tag tone={c.report === 'real' ? 'mem' : c.report === 'scripted' ? 'mint' : 'default'} className="ml-auto">
-                  {REPORT_STATUS_LABEL[c.report]}
+                <Tag tone={c.report === 'built' || c.report === 'real' ? 'mem' : c.report === 'scripted' ? 'mint' : 'default'} className="ml-auto">
+                  {REPORT_STATUS_LABEL[c.report]}{c.runs === 'mac' ? ' · Mac only' : ''}
                 </Tag>
               </div>
               <p className="text-[13px] text-bone-dim">{c.purpose}</p>

@@ -22,7 +22,7 @@ export function GraphPage() {
             reducedMotion={reducedMotion}
             initialSelected={focus}
             focusEpisode={focus}
-            sourceNote={isDemo ? 'Sample graph from the report’s demonstration session (Table 4.10 schema). CONTAINS, SUPPORTS and dashed nodes are additions for proposed connectors.' : 'The backend exposes no graph endpoint, so this graph is built only from episode fields and snapshots returned by GET /episodes. Causal edges need a graph API.'}
+            sourceNote={isDemo ? 'Sample graph from the report’s demonstration session (Table 4.10 schema). CONTAINS, SUPPORTS and dashed nodes come from connectors added after the report.' : 'The backend exposes no graph endpoint, so this graph is built only from episode fields and snapshots returned by GET /episodes. Causal edges need a graph API.'}
           />
         </div>
       ) : (

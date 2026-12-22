@@ -79,8 +79,8 @@ export function HowItWorks() {
   const { reducedMotion } = useStore()
   const [active, setActive] = useState(0)
   const stage = STAGES[active]
-  const reportConnectors = CONNECTORS.filter((c) => c.report !== 'not-in-report')
-  const extra = CONNECTORS.filter((c) => c.report === 'not-in-report')
+  const reportConnectors = CONNECTORS.filter((c) => c.runs === 'both')
+  const extra = CONNECTORS.filter((c) => c.runs === 'mac')
 
   return (
     <section id="how" className="border-t border-line bg-ink-1">
@@ -121,25 +121,25 @@ export function HowItWorks() {
             {stage.key === 'activity' && (
               <div className="grid gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-2">
                 <div className="bg-ink-0 p-4">
-                  <div className="label mb-3">In the report · 4</div>
+                  <div className="label mb-3">Mac and Docker · {reportConnectors.length}</div>
                   <ul className="flex flex-col gap-2">
                     {reportConnectors.map((c) => (
                       <li key={c.id} className="flex items-center gap-2.5 text-[13px]">
                         <SourceIcon source={c.id} size={14} className="text-bone-dim" />
                         <span className="text-bone">{c.name}</span>
-                        <Tag tone={c.report === 'real' ? 'mem' : 'default'} className="ml-auto">{c.report === 'real' ? 'real' : 'scripted'}</Tag>
+                        <Tag tone="mem" className="ml-auto">built</Tag>
                       </li>
                     ))}
                   </ul>
                 </div>
                 <div className="bg-ink-0 p-4">
-                  <div className="label mb-3">Proposed interfaces · 5</div>
+                  <div className="label mb-3">Mac install only · {extra.length}</div>
                   <ul className="flex flex-col gap-2">
                     {extra.map((c) => (
                       <li key={c.id} className="flex items-center gap-2.5 text-[13px]">
-                        <SourceIcon source={c.id} size={14} className="text-mist" />
-                        <span className="text-bone-dim">{c.name}</span>
-                        <Tag className="ml-auto">not built</Tag>
+                        <SourceIcon source={c.id} size={14} className="text-bone-dim" />
+                        <span className="text-bone">{c.name}</span>
+                        <Tag tone="mem" className="ml-auto">built</Tag>
                       </li>
                     ))}
                   </ul>

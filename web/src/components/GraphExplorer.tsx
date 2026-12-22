@@ -209,7 +209,7 @@ export function GraphExplorer({ graph, variant = 'full', reducedMotion, demo, so
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-3 py-2 font-mono text-[10.5px] text-mist-dim">
           <span>{visible.nodes.length} nodes · {visible.edges.length} edges</span>
           <span>Drag nodes · scroll or pinch to zoom · drag background to pan</span>
-          <span className="ml-auto">Dashed = proposed connector</span>
+          <span className="ml-auto">Dashed = connector added after the report</span>
         </div>
       </div>
 
@@ -231,7 +231,7 @@ export function GraphExplorer({ graph, variant = 'full', reducedMotion, demo, so
               <div className="label flex items-center gap-2">
                 {node.source && <SourceIcon source={node.source} size={12} />}
                 {TYPE_LABEL[node.type].replace(/s$/, '')}
-                {node.extension && <Tag className="ml-1">proposed connector</Tag>}
+                {node.extension && <Tag className="ml-1">added after report</Tag>}
               </div>
               <div className="mt-1.5 break-words font-display text-[26px] leading-tight text-bone">{node.label}</div>
               {node.sub && <div className="mt-0.5 break-all font-mono text-[11px] text-mist">{node.sub}</div>}
