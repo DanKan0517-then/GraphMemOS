@@ -71,8 +71,9 @@ docker compose up -d --build    # → http://localhost:8765/app
 ```
 
 Then install the VS Code / browser extensions and the terminal hook. See **[DOCKER.md](DOCKER.md)**,
-including which features need the native macOS install below (the "Hi Gem" wake word and app
-control can't run inside a container).
+including which features need the native macOS install below (app control can't run inside a
+container). On Windows, "Hi Gem" runs as a tray agent next to the container, see
+[DOCKER.md](DOCKER.md#hi-gem-on-windows).
 
 ## Quick start (native macOS)
 
@@ -122,6 +123,9 @@ microphone indicator while it listens. Pause from the menu bar or with Settings 
 *Listen for “Hi Gem”*, which releases the microphone. To skip installing it, use
 `install_autostart.sh --no-voice`. Rebuild with `integrations/voice-agent/build.sh`. A rebuild may
 make macOS ask for the microphone and speech permissions again.
+
+On Windows, the same agent runs in the system tray (`integrations/voice-agent-windows`, Windows'
+on-device recognizer, no build step). See [DOCKER.md](DOCKER.md#hi-gem-on-windows).
 
 ### Or start connectors by hand
 

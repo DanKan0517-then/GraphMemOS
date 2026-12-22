@@ -21,10 +21,13 @@ volume on your own computer and is never part of the image or the repository.
 | Terminal connector | ✅ zsh or PowerShell | ✅ PowerShell |
 | Active-window connector (optional, needs Python on the host) | ✅ | ✅ |
 | Web searches from the assistant | ✅ opens in your browser tab | ✅ opens in your browser tab |
-| "Hi Gem" wake word, opening/clicking/typing in apps, workspace restore | ⚠️ native install only (see below) | ❌ not available yet |
+| "Hi Gem" wake word (answers, recording pause, memory questions) | ⚠️ native install only (see below) | ✅ tray agent, see below |
+| Opening/clicking/typing in apps, workspace restore | ⚠️ native install only (see below) | ❌ not available yet |
 
-Opening apps, clicking, typing and the always-on "Hi Gem" agent need direct
-access to your desktop, which a container doesn't have. On macOS you get them
+Opening apps, clicking and typing need direct access to your desktop, which a
+container doesn't have. On Windows, "Hi Gem" runs as a small tray agent next
+to the container (see [“Hi Gem” on Windows](#hi-gem-on-windows)), so you can
+ask about your activity by voice, but "Hi Gem, open VS Code" can't open apps yet. On macOS you get them
 with the native install (`./scripts/install_autostart.sh`, see
 [README.md](README.md)). The two setups are alternatives: run one or the other,
 not both on the same port.
@@ -150,3 +153,38 @@ docker compose up -d --build
   Point `GRAPHMEMOS_WORKSPACE` at a smaller folder or raise
   `GRAPHMEMOS_FS_POLL_SECONDS`.
 - **Logs:** `docker compose logs -f`
+
+## “Hi Gem” on Windows
+
+The wake word runs on Windows itself, not in the container: a container can't
+use your microphone. `integrations/voice-agent-windows/hi-gem.ps1` is a tray
+agent that uses Windows' built-in on-device speech recognizer, so nothing is
+installed and no audio leaves the computer while it waits for “Hi Gem”. The
+one-line Windows installer asks whether to turn it on. To do it by hand:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File integrations\voice-agent-windows\hi-gem.ps1 -Check     # microphone, recognizer, API
+powershell -ExecutionPolicy Bypass -File integrations\voice-agent-windows\hi-gem.ps1 -Install   # start now and at sign-in
+powershell -ExecutionPolicy Bypass -File integrations\voice-agent-windows\hi-gem.ps1 -Uninstall
+```
+
+Say “Hi Gem” (or “Hey Gem”), then your command, in one go or after the chime.
+A small panel at the bottom right shows what it heard and the answer, which is
+also spoken. The tray icon is green while it listens for “Hi Gem” and red while
+it takes a command; Windows also shows its microphone icon in the taskbar.
+Right-click it to listen without the wake word, cancel, pause listening (this
+releases the microphone), pause GraphMemOS recording, or quit. Settings →
+Voice → *Listen for “Hi Gem”* in the dashboard turns it off too.
+
+- Only the words after “Hi Gem” are sent, to GraphMemOS on `127.0.0.1`.
+  Speech without the wake phrase is discarded and never logged.
+- If you added a Groq key and allowed external processing in Settings, the
+  command's audio (only the command, never the waiting audio) goes through
+  GraphMemOS to Groq Whisper for a sharper transcript. Otherwise everything
+  stays on Windows' recognizer.
+- It needs Windows' English speech recognizer, which English Windows
+  installs already have. If `-Check` says there is none, add English (United
+  States) with its speech option in Settings → Time & language → Language & region.
+- If it wakes up by mistake, set `GRAPHMEMOS_WAKE_CONFIDENCE` (default 0.55)
+  higher, for example `setx GRAPHMEMOS_WAKE_CONFIDENCE 0.7`, then restart it.
+- Log: `%LOCALAPPDATA%\GraphMemOS\logs\voice-agent.log`.

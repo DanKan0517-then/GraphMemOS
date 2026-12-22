@@ -189,3 +189,12 @@ integrations/speech/build.sh
 This builds `GraphMemOSSpeech.app`, a small helper that transcribes voice clips with the macOS
 Speech framework (on-device when supported). On first use, approve **GraphMemOS Speech** in the
 Speech Recognition prompt (System Settings → Privacy & Security → Speech Recognition).
+
+## "Hi Gem" on Windows (tray agent)
+
+`voice-agent-windows/hi-gem.ps1` is the Windows twin of `voice-agent/` (the Mac menu-bar agent).
+It compiles `HiGem.cs` with Windows PowerShell 5.1 on first run (no SDK needed), listens for
+"Hi Gem" with Windows' on-device speech recognizer and talks to GraphMemOS on `127.0.0.1:8765`,
+so it works with the Docker install. `-Install` starts it now and at sign-in, `-Uninstall`
+removes it, `-Check` tests the microphone, recognizer and API, `-SelfTest` runs the wake-word
+tests. Details and privacy: [DOCKER.md](../DOCKER.md#hi-gem-on-windows).
