@@ -18,6 +18,7 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
       'Installs Xcode Command Line Tools if missing (git, Python, Swift)',
       'Downloads GraphMemOS into ~/GraphMemOS',
       'Creates a Python environment and installs every requirement',
+      'Asks for an optional free Groq key, and builds on-device speech recognition',
       'Starts the memory service at login, adds the VS Code extension and the “Hi Gem” voice agent',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
@@ -33,7 +34,7 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
     steps: [
       'Installs Docker Desktop if missing, and starts it',
       'Downloads the GraphMemOS compose file into your home folder',
-      'Writes your time zone and projects folder into .env',
+      'Asks for an optional free Groq key and writes it, your time zone and projects folder into .env',
       'Pulls the published GraphMemOS image and starts it',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
@@ -48,7 +49,7 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
     needs: 'Docker Engine or Docker Desktop, running.',
     steps: [
       'Downloads the GraphMemOS compose file into ~/GraphMemOS',
-      'Writes your time zone and projects folder into .env',
+      'Asks for an optional free Groq key and writes it, your time zone and projects folder into .env',
       'Pulls the published GraphMemOS image and starts it',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
@@ -92,6 +93,10 @@ export function Install() {
           <div className="flex flex-col justify-end gap-3 text-[14.5px] text-bone-dim lg:col-span-4 lg:col-start-9">
             <p>This page runs on sample data. To build a memory of your own work, install GraphMemOS on your computer. Paste one line and the installer sets up everything it needs.</p>
             <p className="text-mist">Your activity stays on your computer. The service listens only on 127.0.0.1.</p>
+            <p className="text-mist">
+              AI answers, multi-step commands and Whisper speech use your own Groq key, which is free at{' '}
+              <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" className="text-bone-dim underline decoration-line-strong underline-offset-4 hover:text-bone">console.groq.com/keys</a>. Without one, GraphMemOS still works with rule-based answers and on-device speech.
+            </p>
           </div>
         </div>
 

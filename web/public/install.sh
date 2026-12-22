@@ -29,6 +29,25 @@ warn() { printf '\033[1;33m!\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31mx\033[0m %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
+# Optional Groq key: smarter answers, the multi-step desktop agent and the
+# Whisper speech fallback. Free at https://console.groq.com/keys. Without it
+# GraphMemOS still works, with rule-based answers and on-device speech.
+ask_groq_key() {
+  [ -n "${GROQ_API_KEY:-}" ] && return 0
+  [ -r /dev/tty ] || return 0
+  printf '\n\033[1mOptional: Groq API key\033[0m (free at https://console.groq.com/keys)\n'
+  printf 'It turns on AI answers, multi-step commands and Whisper speech. Press Enter to skip.\n'
+  printf 'Key: '
+  stty -echo </dev/tty 2>/dev/null || true
+  IFS= read -r GROQ_API_KEY </dev/tty || GROQ_API_KEY=""
+  stty echo </dev/tty 2>/dev/null || true
+  printf '\n'
+  GROQ_API_KEY=$(printf '%s' "$GROQ_API_KEY" | tr -d '[:space:]')
+  if [ -n "$GROQ_API_KEY" ]; then say "Groq key saved for GraphMemOS only (it stays on this computer)."
+  else say "Skipped. You can add a key later by running this installer again."; fi
+  export GROQ_API_KEY
+}
+
 wait_for_api() {
   i=0
   while [ $i -lt 60 ]; do
@@ -48,6 +67,7 @@ docker_install() {
   have docker || die "Docker is required. Install Docker Desktop (https://www.docker.com/products/docker-desktop/) or Docker Engine, then run this again."
   docker info >/dev/null 2>&1 || die "Docker is installed but not running. Start Docker, then run this again."
   mkdir -p "$DIR"; cd "$DIR"
+  ask_groq_key
   say "Downloading docker-compose.hub.yml into $DIR"
   curl -fsSL "$COMPOSE_URL" -o docker-compose.hub.yml
   if [ ! -f .env ]; then
@@ -58,6 +78,12 @@ docker_install() {
     printf 'GRAPHMEMOS_WORKSPACE=%s\nTZ=%s\nGRAPHMEMOS_PORT=%s\nGROQ_API_KEY=\n' "$ws" "$tz" "$PORT" > .env
     say "Wrote $DIR/.env (projects folder: $ws, time zone: $tz). Edit it any time."
   fi
+  if [ -n "${GROQ_API_KEY:-}" ]; then
+    grep -v '^GROQ_API_KEY=' .env > .env.tmp || true
+    printf 'GROQ_API_KEY=%s\n' "$GROQ_API_KEY" >> .env.tmp
+    mv .env.tmp .env
+  fi
+  chmod 600 .env
   say "Pulling and starting the GraphMemOS container"
   docker compose -f docker-compose.hub.yml up -d
   wait_for_api || warn "The API hasn't answered yet. Check: docker logs graphmemos"
@@ -86,11 +112,19 @@ mac_native_install() {
     git clone --depth 1 "$REPO_URL" "$DIR"
   fi
   cd "$DIR"
+  ask_groq_key
 
   say "Creating the Python environment and installing requirements"
   [ -d .venv ] || python3 -m venv .venv
   .venv/bin/python -m pip install --quiet --upgrade pip
   .venv/bin/python -m pip install --quiet -r requirements.txt
+
+  say "Building the on-device speech recognizer (no key needed)"
+  sh integrations/speech/build.sh >/dev/null 2>&1 || warn "Couldn't build the speech recognizer; see integrations/speech/build.sh"
+  if ! have ffmpeg && ! [ -x /opt/homebrew/bin/ffmpeg ] && ! [ -x /usr/local/bin/ffmpeg ]; then
+    if have brew; then say "Installing ffmpeg (used for voice input)"; brew install ffmpeg >/dev/null || warn "ffmpeg install failed"
+    else warn "ffmpeg not found. Voice in Brave needs it: install Homebrew (https://brew.sh), then run  brew install ffmpeg"; fi
+  fi
 
   say "Setting up auto-start, connectors and the VS Code extension"
   zsh ./scripts/install_autostart.sh $NO_VOICE

@@ -30,6 +30,15 @@ if ($LASTEXITCODE -ne 0) {
 
 New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 Set-Location $Dir
+$Groq = $env:GROQ_API_KEY
+if (-not $Groq) {
+  Write-Host ''
+  Write-Host 'Optional: Groq API key (free at https://console.groq.com/keys)'
+  Write-Host 'It turns on AI answers and Whisper speech. Press Enter to skip.'
+  $sec = Read-Host -AsSecureString 'Key'
+  $Groq = ([System.Net.NetworkCredential]::new('', $sec).Password).Trim()
+  if ($Groq) { Say 'Groq key saved for GraphMemOS only (it stays on this computer).' } else { Say 'Skipped. Run this installer again to add a key later.' }
+}
 Say "Downloading docker-compose.hub.yml into $Dir"
 Invoke-WebRequest -UseBasicParsing $ComposeUrl -OutFile 'docker-compose.hub.yml'
 
@@ -39,6 +48,11 @@ if (-not (Test-Path '.env')) {
   $ws = Join-Path $HOME 'code'; if (-not (Test-Path $ws)) { $ws = $HOME }
   "GRAPHMEMOS_WORKSPACE=$ws`nTZ=$tz`nGRAPHMEMOS_PORT=$Port`nGROQ_API_KEY=`n" | Set-Content -Encoding ascii '.env'
   Say "Wrote $Dir\.env (projects folder: $ws, time zone: $tz). Edit it any time."
+}
+
+if ($Groq) {
+  $lines = @(Get-Content '.env' | Where-Object { $_ -notmatch '^GROQ_API_KEY=' }) + "GROQ_API_KEY=$Groq"
+  $lines | Set-Content -Encoding ascii '.env'
 }
 
 Say 'Pulling and starting the GraphMemOS container'
