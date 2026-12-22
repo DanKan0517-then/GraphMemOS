@@ -28,13 +28,14 @@ say()  { printf '\033[1;36m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!\033[0m %s\n' "$*"; }
 die()  { printf '\033[1;31mx\033[0m %s\n' "$*" >&2; exit 1; }
 have() { command -v "$1" >/dev/null 2>&1; }
+has_tty() { (: </dev/tty) 2>/dev/null; }
 
 # Optional Groq key: smarter answers, the multi-step desktop agent and the
 # Whisper speech fallback. Free at https://console.groq.com/keys. Without it
 # GraphMemOS still works, with rule-based answers and on-device speech.
 ask_groq_key() {
   [ -n "${GROQ_API_KEY:-}" ] && return 0
-  [ -r /dev/tty ] || return 0
+  has_tty || return 0
   printf '\n\033[1mOptional: Groq API key\033[0m (free at https://console.groq.com/keys)\n'
   printf 'It turns on AI answers, multi-step commands and Whisper speech. Press Enter to skip.\n'
   printf 'Key: '
@@ -74,7 +75,19 @@ docker_install() {
     tz="${TZ:-}"
     [ -z "$tz" ] && [ -L /etc/localtime ] && tz=$(readlink /etc/localtime | sed 's#.*/zoneinfo/##')
     [ -z "$tz" ] && tz=UTC
-    ws="$HOME/code"; [ -d "$ws" ] || ws="$HOME"
+    ws=""
+    for d in code Code projects Projects dev Developer src repos Documents/GitHub; do
+      [ -d "$HOME/$d" ] && { ws="$HOME/$d"; break; }
+    done
+    if has_tty; then
+      printf 'Folder that holds your code projects [%s]: ' "${ws:-none found}"
+      IFS= read -r ans </dev/tty || ans=""
+      [ -n "$ans" ] && ws=$(eval echo "$ans")
+    fi
+    if [ -z "$ws" ] || [ ! -d "$ws" ]; then
+      ws="$DIR/projects"; mkdir -p "$ws"
+      warn "No projects folder set. Git and file activity will only be seen in $ws until you set GRAPHMEMOS_WORKSPACE in $DIR/.env"
+    fi
     printf 'GRAPHMEMOS_WORKSPACE=%s\nTZ=%s\nGRAPHMEMOS_PORT=%s\nGROQ_API_KEY=\n' "$ws" "$tz" "$PORT" > .env
     say "Wrote $DIR/.env (projects folder: $ws, time zone: $tz). Edit it any time."
   fi

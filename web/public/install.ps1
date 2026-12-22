@@ -45,7 +45,15 @@ Invoke-WebRequest -UseBasicParsing $ComposeUrl -OutFile 'docker-compose.hub.yml'
 if (-not (Test-Path '.env')) {
   $tz = 'UTC'
   try { $iana = $null; [System.TimeZoneInfo]::TryConvertWindowsIdToIanaId((Get-TimeZone).Id, [ref]$iana) | Out-Null; if ($iana) { $tz = $iana } } catch {}
-  $ws = Join-Path $HOME 'code'; if (-not (Test-Path $ws)) { $ws = $HOME }
+  $ws = $null
+  foreach ($d in 'code','projects','dev','source\repos','repos','src','Documents\GitHub') { $c = Join-Path $HOME $d; if (Test-Path $c) { $ws = $c; break } }
+  $shown = if ($ws) { $ws } else { 'none found' }
+  $ans = Read-Host "Folder that holds your code projects [$shown]"
+  if ($ans) { $ws = $ans.Trim('"') }
+  if (-not $ws -or -not (Test-Path $ws)) {
+    $ws = Join-Path $Dir 'projects'; New-Item -ItemType Directory -Force -Path $ws | Out-Null
+    Warn "No projects folder set. Git and file activity will only be seen in $ws until you set GRAPHMEMOS_WORKSPACE in $Dir\.env"
+  }
   "GRAPHMEMOS_WORKSPACE=$ws`nTZ=$tz`nGRAPHMEMOS_PORT=$Port`nGROQ_API_KEY=`n" | Set-Content -Encoding ascii '.env'
   Say "Wrote $Dir\.env (projects folder: $ws, time zone: $tz). Edit it any time."
 }
