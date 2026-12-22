@@ -19,7 +19,8 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
       'Downloads GraphMemOS into ~/GraphMemOS',
       'Creates a Python environment and installs every requirement',
       'Asks for an optional free Groq key, and builds on-device speech recognition',
-      'Starts the memory service at login, adds the VS Code extension and the “Hi Gem” voice agent',
+      'Starts the memory service and the file, Git, GitHub, active-window and Calendar watchers at login',
+      'Connects VS Code and your zsh terminal, and adds the “Hi Gem” voice agent',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
     note: 'Prefer Docker on a Mac? Run the same command with  sh -s -- --docker',
@@ -35,7 +36,8 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
       'Installs Docker Desktop if missing, and starts it',
       'Downloads the GraphMemOS compose file into your home folder',
       'Asks for an optional free Groq key and writes it, your time zone and projects folder into .env',
-      'Pulls the published GraphMemOS image and starts it',
+      'Pulls the published GraphMemOS image and starts it, with file and Git watchers on your projects folder',
+      'Connects VS Code and your PowerShell terminal',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
     note: 'The “Hi Gem” wake word and app control need the native macOS install.',
@@ -50,7 +52,8 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
     steps: [
       'Downloads the GraphMemOS compose file into ~/GraphMemOS',
       'Asks for an optional free Groq key and writes it, your time zone and projects folder into .env',
-      'Pulls the published GraphMemOS image and starts it',
+      'Pulls the published GraphMemOS image and starts it, with file and Git watchers on your projects folder',
+      'Connects VS Code, and your terminal if you use zsh',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
     note: 'Desktop control and the voice agent are macOS only.',
@@ -148,6 +151,10 @@ export function Install() {
                 ))}
               </ol>
               <div className="flex flex-col gap-4 lg:col-span-4 lg:col-start-9">
+                <div className="rounded-md border border-line p-4">
+                  <div className="label mb-2">One manual step</div>
+                  <p className="text-[13px] text-mist">Browsers don’t let installers add extensions. To connect Chrome, Edge or Brave, open the extensions page, turn on Developer mode, click Load unpacked and pick the folder the installer shows you.</p>
+                </div>
                 <div className="rounded-md border border-line p-4">
                   <div className="label mb-2">Good to know</div>
                   <p className="text-[13px] text-mist">{o.note}</p>

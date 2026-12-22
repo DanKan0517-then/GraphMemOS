@@ -15,6 +15,7 @@ set -eu
 REPO_URL="https://github.com/DanKan0517-then/GraphMemOS.git"
 COMPOSE_URL="https://raw.githubusercontent.com/DanKan0517-then/GraphMemOS/main/docker-compose.hub.yml"
 DIR="${GRAPHMEMOS_DIR:-$HOME/GraphMemOS}"
+RAW="https://raw.githubusercontent.com/DanKan0517-then/GraphMemOS/main"
 PORT=8765
 USE_DOCKER=0; NO_VOICE=""
 for a in "$@"; do
@@ -47,6 +48,46 @@ ask_groq_key() {
   if [ -n "$GROQ_API_KEY" ]; then say "Groq key saved for GraphMemOS only (it stays on this computer)."
   else say "Skipped. You can add a key later by running this installer again."; fi
   export GROQ_API_KEY
+}
+
+# Adds the zsh terminal hook to ~/.zshrc once (marked, easy to remove).
+add_zsh_hook() {
+  hook="$DIR/integrations/terminal_hook.zsh"
+  rc="$HOME/.zshrc"
+  case "${SHELL:-}" in *zsh) ;; *) [ -f "$rc" ] || { warn "Terminal connector needs zsh (your shell: ${SHELL:-unknown}). Skipped."; return 0; } ;; esac
+  if grep -qs "graphmemos/terminal_hook\|GraphMemOS terminal connector" "$rc" 2>/dev/null || grep -qsF "$hook" "$rc" 2>/dev/null; then
+    say "Terminal connector already in ~/.zshrc"
+  else
+    printf '\n# GraphMemOS terminal connector (remove these two lines to stop)\n[ -r "%s" ] && source "%s"\n' "$hook" "$hook" >> "$rc"
+    say "Terminal connector added to ~/.zshrc (active in new terminal windows)"
+  fi
+}
+
+# Installs the VS Code connector if VS Code's `code` command is available.
+install_vscode_ext() {
+  vsix="$1"
+  code_bin=""
+  for c in code "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" /usr/local/bin/code /opt/homebrew/bin/code /usr/bin/code /snap/bin/code; do
+    if [ -x "$c" ] || have "$c"; then code_bin="$c"; break; fi
+  done
+  if [ -z "$code_bin" ]; then warn "VS Code not found. Skipped the VS Code connector."; return 0; fi
+  if "$code_bin" --install-extension "$vsix" --force >/dev/null 2>&1; then
+    say "VS Code connector installed (reload open VS Code windows once)"
+  else warn "Couldn't install the VS Code connector. Install $vsix via Extensions > ... > Install from VSIX"; fi
+}
+
+# Chrome, Edge and Brave don't allow installers to add an unpacked
+# extension, so show the folder and the 3 clicks needed.
+browser_ext_help() {
+  ext="$DIR/integrations/chrome-extension"
+  cat <<MSG
+
+Browser connector (one manual step, browsers don't allow installing it automatically):
+  1. Open chrome://extensions  (Brave: brave://extensions, Edge: edge://extensions)
+  2. Turn on "Developer mode" (top right)
+  3. Click "Load unpacked" and choose:  $ext
+MSG
+  if have open; then open -R "$ext/manifest.json" 2>/dev/null || true; fi
 }
 
 wait_for_api() {
@@ -99,8 +140,21 @@ docker_install() {
   chmod 600 .env
   say "Pulling and starting the GraphMemOS container"
   docker compose -f docker-compose.hub.yml up -d
+
+  say "Downloading the connectors that run outside the container"
+  mkdir -p integrations/chrome-extension
+  for f in manifest.json background.js options.html options.js; do
+    curl -fsSL "$RAW/integrations/chrome-extension/$f" -o "integrations/chrome-extension/$f"
+  done
+  curl -fsSL "$RAW/integrations/terminal_hook.zsh" -o integrations/terminal_hook.zsh
+  curl -fsSL "$RAW/integrations/vscode-extension/graphmemos-connector-0.2.0.vsix" -o integrations/graphmemos-connector.vsix
+  install_vscode_ext "$DIR/integrations/graphmemos-connector.vsix"
+  add_zsh_hook
   wait_for_api || warn "The API hasn't answered yet. Check: docker logs graphmemos"
   open_dashboard
+  browser_ext_help
+  echo
+  echo "Git and file activity is watched in: $(sed -n 's/^GRAPHMEMOS_WORKSPACE=//p' .env)"
   echo "Stop it with: cd $DIR && docker compose -f docker-compose.hub.yml down"
 }
 
@@ -142,17 +196,21 @@ mac_native_install() {
   say "Setting up auto-start, connectors and the VS Code extension"
   zsh ./scripts/install_autostart.sh $NO_VOICE
 
+  add_zsh_hook
+  have gh && gh auth status >/dev/null 2>&1 || warn "GitHub connector: install the GitHub CLI and run  gh auth login  to record GitHub activity (optional)."
+
   wait_for_api || warn "The API hasn't answered yet. See $DIR/data/logs/backend.log"
   open_dashboard
+  browser_ext_help
   cat <<MSG
 
-Next steps:
-  • Approve the macOS prompts (Automation, Microphone, Speech Recognition).
-  • Terminal history: add this line to ~/.zshrc
-      source "$DIR/integrations/terminal_hook.zsh"
-  • Chrome/Brave/Edge: open chrome://extensions, turn on Developer mode,
-    click "Load unpacked" and pick $DIR/integrations/chrome-extension
+Also:
+  • Approve the macOS prompts (Automation for System Events and Calendar,
+    Microphone, Speech Recognition).
+  • To record Desktop, Documents and Downloads, give Python "Files and Folders"
+    access in System Settings > Privacy & Security.
   • Uninstall: zsh "$DIR/scripts/uninstall_autostart.sh" && rm -rf "$DIR"
+    and remove the two GraphMemOS lines from ~/.zshrc
 MSG
 }
 

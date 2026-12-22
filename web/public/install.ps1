@@ -67,6 +67,39 @@ Say 'Pulling and starting the GraphMemOS container'
 docker compose -f docker-compose.hub.yml up -d
 if ($LASTEXITCODE -ne 0) { throw 'docker compose failed.' }
 
+Say 'Downloading the connectors that run outside the container'
+$Raw = 'https://raw.githubusercontent.com/DanKan0517-then/GraphMemOS/main'
+$Int = Join-Path $Dir 'integrations'
+$ExtDir = Join-Path $Int 'chrome-extension'
+New-Item -ItemType Directory -Force -Path $ExtDir | Out-Null
+foreach ($f in 'manifest.json','background.js','options.html','options.js') {
+  Invoke-WebRequest -UseBasicParsing "$Raw/integrations/chrome-extension/$f" -OutFile (Join-Path $ExtDir $f)
+}
+$Hook = Join-Path $Int 'terminal_hook.ps1'
+Invoke-WebRequest -UseBasicParsing "$Raw/integrations/terminal_hook.ps1" -OutFile $Hook
+$Vsix = Join-Path $Int 'graphmemos-connector.vsix'
+Invoke-WebRequest -UseBasicParsing "$Raw/integrations/vscode-extension/graphmemos-connector-0.2.0.vsix" -OutFile $Vsix
+
+# VS Code connector
+$code = Get-Command code -ErrorAction SilentlyContinue
+if (-not $code) {
+  foreach ($c in "$env:LOCALAPPDATA\Programs\Microsoft VS Code\bin\code.cmd", "$env:ProgramFiles\Microsoft VS Code\bin\code.cmd") { if (Test-Path $c) { $code = $c; break } }
+}
+if ($code) {
+  & $code --install-extension $Vsix --force *> $null
+  if ($LASTEXITCODE -eq 0) { Say 'VS Code connector installed (reload open VS Code windows once)' } else { Warn "Couldn't install the VS Code connector. Install $Vsix via Extensions > ... > Install from VSIX" }
+} else { Warn 'VS Code not found. Skipped the VS Code connector.' }
+
+# Terminal connector: load the hook from the PowerShell profile (once)
+try {
+  $ProfilePath = $PROFILE.CurrentUserAllHosts
+  if (-not (Test-Path $ProfilePath)) { New-Item -ItemType File -Force -Path $ProfilePath | Out-Null }
+  if (-not (Select-String -Path $ProfilePath -SimpleMatch $Hook -Quiet)) {
+    Add-Content -Path $ProfilePath -Value "`n# GraphMemOS terminal connector (remove these two lines to stop)`nif (Test-Path `"$Hook`") { . `"$Hook`" }"
+    Say 'Terminal connector added to your PowerShell profile (active in new windows)'
+  } else { Say 'Terminal connector already in your PowerShell profile' }
+} catch { Warn "Couldn't update your PowerShell profile: $($_.Exception.Message)" }
+
 $ok = $false
 for ($i = 0; $i -lt 60; $i++) {
   try { Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$Port/health" -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep 2 }
@@ -74,4 +107,12 @@ for ($i = 0; $i -lt 60; $i++) {
 if (-not $ok) { Warn 'The API has not answered yet. Check: docker logs graphmemos' }
 Start-Process "http://127.0.0.1:$Port/app"
 Say "GraphMemOS is running: http://127.0.0.1:$Port/app"
+Write-Host ''
+Write-Host 'Browser connector (one manual step, browsers do not allow installing it automatically):'
+Write-Host '  1. Open chrome://extensions  (Edge: edge://extensions, Brave: brave://extensions)'
+Write-Host '  2. Turn on "Developer mode"'
+Write-Host "  3. Click ""Load unpacked"" and choose:  $ExtDir"
+Start-Process explorer.exe $ExtDir
+Write-Host ''
+Write-Host "Note: if PowerShell blocks your profile script, run once:  Set-ExecutionPolicy -Scope CurrentUser RemoteSigned"
 Write-Host "Stop it with:  cd `"$Dir`"; docker compose -f docker-compose.hub.yml down"
