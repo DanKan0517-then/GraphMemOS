@@ -1,0 +1,183 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  Layout concept: a dark instrument panel. Editorial serif headlines sit over
+  hairline rules and monospace telemetry; emerald appears only where memory is
+  active (a retrieved node, a live connection, a traced path).
+*/
+:root {
+  --ink-0: #08090b;
+  --ink-2: #101216;
+  --ink-3: #15191f;
+  --bone: #ece8e1;
+  --mist: #8a93a0;
+  --mem: #63f5a6;
+  --mint: #8fe3d6;
+  --amber: #e9b460;
+  --rust: #e5826b;
+  --line: rgba(160, 174, 192, 0.12);
+  --line-strong: rgba(160, 174, 192, 0.22);
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--ink-0);
+    color: var(--bone);
+  }
+  body {
+    font-family: Geist, ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    overflow-x: hidden;
+  }
+  ::selection {
+    background: rgba(99, 245, 166, 0.28);
+    color: #fff;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 1.5px solid var(--mem);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  button,
+  [role='button'],
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  input,
+  textarea,
+  select {
+    background: transparent;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2a3039 transparent;
+  }
+}
+
+@layer components {
+  .label {
+    @apply font-mono text-2xs uppercase tracking-[0.14em] text-mist;
+  }
+  .hair {
+    border-color: var(--line);
+  }
+  .panel {
+    @apply rounded-md border border-line bg-ink-2;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded px-3.5 py-2 text-[13px] font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-mem text-ink-0 hover:bg-[#86f8bb];
+  }
+  .btn-ghost {
+    @apply btn border border-line-strong text-bone hover:border-mist-dim hover:bg-white/[0.03];
+  }
+  .btn-quiet {
+    @apply btn px-2 py-1.5 text-mist hover:bg-white/[0.04] hover:text-bone;
+  }
+  .field {
+    @apply w-full rounded border border-line-strong bg-ink-1 px-3 py-2 text-[13px] text-bone placeholder:text-mist-dim focus:border-mem/60 focus:outline-none;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-sm border border-line px-2 py-1 font-mono text-[11px] text-mist transition-colors hover:border-line-strong hover:text-bone;
+  }
+  .chip-on {
+    @apply border-line-strong bg-white/[0.06] text-bone hover:text-bone;
+  }
+  .kbd {
+    @apply rounded-sm border border-line-strong px-1.5 py-px font-mono text-[10.5px] text-mist;
+  }
+  .gutter {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  @media (min-width: 768px) {
+    .gutter {
+      padding-left: max(32px, env(safe-area-inset-left, 0px));
+      padding-right: max(32px, env(safe-area-inset-right, 0px));
+    }
+  }
+  @media (min-width: 1280px) {
+    .gutter {
+      padding-left: max(56px, env(safe-area-inset-left, 0px));
+      padding-right: max(56px, env(safe-area-inset-right, 0px));
+    }
+  }
+}
+
+/* Fine grain over the darkest surfaces; it keeps large blacks from banding. */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+.dotgrid {
+  background-image: radial-gradient(rgba(160, 174, 192, 0.11) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.edge-flow {
+  stroke-dasharray: 4 6;
+  animation: flow 1.4s linear infinite;
+}
+@keyframes ping-soft {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+.ping-soft {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ping-soft 2.4s ease-out infinite;
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge-flow,
+  .ping-soft {
+    animation: none;
+  }
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: #2a3039;
+  border-radius: 3px;
+}
