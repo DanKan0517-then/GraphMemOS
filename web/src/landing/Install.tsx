@@ -38,9 +38,10 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
       'Asks for an optional free Groq key and writes it, your time zone and projects folder into .env',
       'Pulls the published GraphMemOS image and starts it, with file and Git watchers on your projects folder',
       'Connects VS Code and your PowerShell terminal',
+      'Asks whether to turn on the “Hi Gem” voice agent. It stays off unless you say yes, and runs in the tray with Windows’ on-device speech',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
-    note: 'The “Hi Gem” wake word and app control need the native macOS install.',
+    note: '“Hi Gem” can answer questions and pause recording on Windows. Opening apps and typing into them needs the native macOS install.',
   },
   linux: {
     label: 'Linux',
@@ -56,7 +57,7 @@ const OPTIONS: Record<OS, { label: string; icon: typeof Apple; shell: string; cm
       'Connects VS Code, and your terminal if you use zsh',
       'Opens your dashboard at 127.0.0.1:8765/app',
     ],
-    note: 'Desktop control and the voice agent are macOS only.',
+    note: 'The “Hi Gem” voice agent runs on macOS and Windows, and desktop control on macOS only.',
   },
 }
 

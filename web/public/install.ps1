@@ -100,6 +100,31 @@ try {
   } else { Say 'Terminal connector already in your PowerShell profile' }
 } catch { Warn "Couldn't update your PowerShell profile: $($_.Exception.Message)" }
 
+# "Hi Gem" voice agent (opt-in: it keeps the microphone open while it waits for the wake word)
+$VoiceDir = Join-Path $Int 'voice-agent-windows'
+$VoiceScript = Join-Path $VoiceDir 'hi-gem.ps1'
+Write-Host ''
+Write-Host 'Optional: the "Hi Gem" voice agent. Say "Hi Gem" and a question from any app.'
+Write-Host 'It listens with Windows'' on-device speech recognizer, so the microphone stays on (a tray icon shows it).'
+Write-Host 'Only the words after "Hi Gem" are sent, to GraphMemOS on this computer. Pause or quit it from the tray.'
+$voiceAns = Read-Host 'Turn on "Hi Gem"? [y/N]'
+if ($voiceAns -match '^(y|yes)$') {
+  try {
+    New-Item -ItemType Directory -Force -Path $VoiceDir | Out-Null
+    foreach ($f in 'hi-gem.ps1','HiGem.cs') {
+      Invoke-WebRequest -UseBasicParsing "$Raw/integrations/voice-agent-windows/$f" -OutFile (Join-Path $VoiceDir $f)
+    }
+    $WinPs = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    & $WinPs -NoProfile -ExecutionPolicy Bypass -File $VoiceScript -Install
+    if ($LASTEXITCODE) { throw "hi-gem.ps1 -Install exited with $LASTEXITCODE" }
+    Say '"Hi Gem" is on. Say "Hi Gem, what was I working on today?"'
+  } catch { Warn "Couldn't set up ""Hi Gem"": $($_.Exception.Message). Your install is fine without it." }
+} elseif (Test-Path $VoiceScript) {
+  Say ('"Hi Gem" left as it was. Turn it off with:  powershell -ExecutionPolicy Bypass -File "' + $VoiceScript + '" -Uninstall')
+} else {
+  Say 'Skipped "Hi Gem". Run this installer again to turn it on later.'
+}
+
 $ok = $false
 for ($i = 0; $i -lt 60; $i++) {
   try { Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:$Port/health" -TimeoutSec 2 | Out-Null; $ok = $true; break } catch { Start-Sleep 2 }
