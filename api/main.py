@@ -1092,7 +1092,7 @@ def assistant_conversation(conversation_id: str):
 def _wake_agent_status():
     h = _state_store.connector_health().get("voice_agent")
     if not h or not h.get("last_heartbeat"):
-        return {"state": "not_running", "detail": "GraphMemOS Voice isn't running (run scripts/install_autostart.sh)"}
+        return {"state": "not_running", "detail": "GraphMemOS Voice isn't running (Mac: run scripts/install_autostart.sh; Windows: run integrations\\voice-agent-windows\\hi-gem.ps1 -Install)"}
     age = _ago_seconds(h["last_heartbeat"])
     if age is None or age > 90:
         return {"state": "not_running", "detail": f"no heartbeat for {int(age or 0)}s", **h}

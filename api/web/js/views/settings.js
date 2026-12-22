@@ -34,9 +34,9 @@ export async function render(root) {
         <div class="field-help">This browser: ${voice.browserSupported ? "Web Speech API available" : "no Web Speech API (e.g. Brave) — uses the backend recognizer"}.
           On-device: <b>${esc(local.status)}</b> — ${esc(local.detail)}. Groq: ${esc(groq.detail)}.</div></div>
       <label class="toolbar"><span class="switch"><input type="checkbox" id="wake" ${s.wake_word_enabled !== false ? "checked" : ""}><span></span></span>
-        Listen for “Hi Gem” everywhere (menu-bar agent)</label>
+        Listen for “Hi Gem” everywhere (menu-bar agent on Mac, tray agent on Windows)</label>
       <div class="field-help">Agent: <b>${esc(vs.wake_agent.state.replace("_", " "))}</b>${vs.wake_agent.detail ? " — " + esc(vs.wake_agent.detail) : ""}.
-        Recognition is on-device only; only the words after “Hi Gem” are sent, to this Mac's GraphMemOS. Turning this off releases the microphone.</div>
+        Recognition is on-device only; only the words after “Hi Gem” are sent, to this computer's GraphMemOS. Turning this off releases the microphone.</div>
       <label class="toolbar"><span class="switch"><input type="checkbox" id="tts" ${s.tts_enabled ? "checked" : ""}><span></span></span>Speak replies to voice requests</label>
       <div class="field"><label class="field-label" for="voiceName">Voice (this browser)</label>
         <select class="select" id="voiceName"><option value="">System default</option>${voices.map((v) => `<option ${v.name === voice.voiceName ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></div>
